@@ -72,6 +72,14 @@ Nas duas origens, a tela de revisão mostra as empresas antes de gravar, com có
 ### Atualização em lote pelo CNPJ
 No Arquivo, os memorandos marcados são consultados um a um (`lib/atualizarMemorando.ts`, mesma regra do quadro do formulário). A tela mostra as diferenças, e só o que continuar marcado é gravado pela ação `salvar`, com registro no histórico.
 
+### Planejamento tributário: receitas segregadas por atividade
+Cada empresa do cenário pode separar a receita por atividade ("+ Segregar receitas por atividade"), por exemplo 70% serviço contábil e 30% consultoria, ou serviço com revenda de mercadorias. Cada atividade tem segmento, parte da receita, Anexo (Simples), alíquota de ISS (Presumido/Real) e redução de CBS/IBS próprios.
+- Simples: alíquota efetiva de cada Anexo com o RBT12 da empresa inteira e fator r da empresa (Res. CGSN 140/2018, arts. 21, 25 e 26); ISS fixo só na atividade contábil; Anexo IV junto com outros Anexos leva CPP/RAT fora do DAS na proporção da receita do Anexo IV (premissa indicada no relatório).
+- Presumido: presunção de cada atividade (Lei 9.249/1995, art. 15, § 2º).
+- CBS/IBS: base e redução de cada atividade (LC 214/2025, arts. 12, V, e 126 a 133), crédito das compras uma vez só na empresa; alerta do art. 127, § 1º, II quando a redução de 30% convive com outra atividade.
+- Desoneração da folha: CPRB só sobre a receita das atividades marcadas e CPP integral na proporção das demais (Lei 12.546/2011, art. 9º, § 1º, e art. 9º-A).
+Empresas sem segregação calculam exatamente como antes. Novos segmentos: TI/software, engenharia/arquitetura, advocacia, saúde e educação.
+
 ### Precificação
 `#/precificacao` (também pelo botão no Planejamento) calcula o preço de venda pelo método do divisor para Simples puro, Simples híbrido, Lucro Presumido e Lucro Real, no ano escolhido (2026 a 2035). A regra é toda no navegador (`features/precificacao/precificacaoCalc.ts`), com as alíquotas da transição em `src/lib/reforma.ts`: CBS de referência 11,3% (TCU, 28/10/2026), cobrada com −0,1 ponto em 2027-2028 (art. 347), IBS 0,1% de teste e proporcional de 2029 a 2032, ICMS/ISS a 90/80/70/60% de 2029 a 2032 e extintos em 2033, PIS/COFINS só em 2026. CBS/IBS por fora, sobre o preço sem ICMS/ISS (LC 214, art. 12, V). A base legal aparece no rodapé da tela.
 
