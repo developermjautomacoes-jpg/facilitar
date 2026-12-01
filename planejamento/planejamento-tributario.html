@@ -781,6 +781,10 @@ body:not(.tab-trib) #modTrib,body.client #modTrib,body.client #mainTabs{display:
 .pt-emp details[open] summary{margin-bottom:8px}
 .pt-tot{font-size:.8rem;display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}
 .pt-tot b{font-family:var(--f-mono)}
+.pt-pagar:empty{display:none}
+.pt-pagar{font-size:.8rem;display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:6px 8px;border-radius:6px;background:#FBF1D9;border:1px solid #E7CF94}
+.pt-pagar b{font-family:var(--f-mono);text-align:right}
+.pt-pagar .tt{font-weight:700;border-top:1px solid #E7CF94;padding-top:3px}
 .pt-btns{display:flex;flex-wrap:wrap;gap:8px}
 .pt-res{background:var(--navy);color:var(--on-navy);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
 .pt-res h3{color:inherit;font-size:clamp(1.3rem,2.8vw,1.8rem);font-weight:800}
@@ -2325,6 +2329,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       </div>
       <div class="pt-share" data-share></div>
       <div class="pt-tot"><span>Tributos e encargos</span><b data-tot>—</b></div>
+      <div class="pt-pagar" data-pagar></div>
     </div>`; }
   function renderPar(){
     const P=S.par, t=(reg,keys,tit)=>`<table><thead><tr><th colspan="2">${tit||REG[reg]}</th></tr></thead><tbody>${keys.map(k=>`<tr><td>${PLBL[k]}</td><td><input data-par="${reg}.${k}" value="${String(P[reg][k]).replace(".",",")}">%</td></tr>`).join("")}</tbody></table>`;
@@ -2394,7 +2399,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         Object.entries(r.t).forEach(([k,v])=>o.t[k]=(o.t[k]||0)+v*f); o.total+=r.total*f; o.resultado+=r.resultado*f; o.R+=r.R*f;
         r.al.forEach(a=>{ const tx=P.anos.length>1&&/CBS|desoneração|2026|2028/.test(a)?`${Y.ano}: ${a}`:a; if(!o.al.includes(tx)) o.al.push(tx); }); o.inviavel=o.inviavel||r.inviavel;
         r.res.forEach((x,ei)=>{ const q=o.res[ei]||(o.res[ei]={e:x.e,reg:x.reg,total:0,rec:0,folha:0,compras:0,desp:0,last:null,mem:[]});
-          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=x.e.folha*f; const rt=x.ret||{}; q.ri=(q.ri||0)+(rt.inss||0)*f; q.rs=(q.rs||0)+(rt.iss||0)*f; q.rd=(q.rd||0)+(rt.dev||0)*f; q.rsal=(q.rsal||0)+(rt.saldo||0)*f; if(rt.al&&rt.al.length) q.ral=[...new Set([...(q.ral||[]),...rt.al])]; q.prolab=(q.prolab||0)+x.e.prolab*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
+          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=x.e.folha*f; const rt=x.ret||{}; q.ri=(q.ri||0)+(rt.inss||0)*f; q.rs=(q.rs||0)+(rt.iss||0)*f; q.rd=(q.rd||0)+(rt.dev||0)*f; q.rsal=(q.rsal||0)+(rt.saldo||0)*f; q.pagar=(q.pagar||0)+((x.total||0)+(rt.inss||0)-Math.min(rt.inss||0,rt.dev||0))*f; if(rt.al&&rt.al.length) q.ral=[...new Set([...(q.ral||[]),...rt.al])]; q.prolab=(q.prolab||0)+x.e.prolab*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
       return o; });
     return {P,R,porAno,ano0}; }
   function render(){
@@ -2407,6 +2412,8 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     R.forEach((r,si)=>{ const card=document.querySelector(`.pt-sc[data-s="${si}"]`); if(!card) return;
       r.res.forEach((q,ei)=>{ const el=card.querySelector(`.pt-emp[data-e="${ei}"]`); if(!el) return;
         el.querySelector("[data-tot]").textContent = q.rec>0?`${brlA(q.total)} · ${pc(q.total/q.rec)}`:"—";
+        { const pg=el.querySelector("[data-pagar]"), x=q.last||{}, das=q.reg==="SN"&&x.dasT?Object.values(x.dasT).reduce((a,b)=>a+b,0):0, cob=Math.min(q.ri||0,q.rd||0), fora=Math.max((q.pagar||0)-das-(q.ri||0),0), alx=(q.ral||[]).map(a=>fN(a,1)+"%").join(" e ");
+          pg.innerHTML=q.rec>0&&(q.ri||0)>0.004?`${das?`<span>DAS</span><b>${brlA(das)}</b>`:""}<span>INSS retido na nota${alx?` (${alx})`:""}</span><b>${brlA(q.ri)}</b>${fora>0.004?`<span>${das?"Outros encargos fora do DAS":"Tributos e encargos"}${cob>0.004?` (INSS já coberto pela retenção: ${brlA(cob)})`:""}</span><b>${brlA(fora)}</b>`:cob>0.004?`<span>INSS devido (${brlA(cob)}) já coberto pela retenção</span><b>–</b>`:""}<span class="tt">Total a pagar</span><b class="tt">${brlA(q.pagar)} · ${pc(q.pagar/q.rec)}</b>`:""; }
         el.querySelector("[data-share]").innerHTML = `<span>Receita</span><b>${brlA(q.rec)}</b><span>Folha</span><b>${q.e.tFolha?brlA(q.folha):"não tem"}</b><span>Pró-labore</span><b>${q.e.tProlab?brlA(q.prolab||0):"não tem"}</b><span>Compras</span><b>${q.e.tCompra?brlA(q.compras):"não tem"}</b><span>Despesas</span><b>${q.e.tDesp?brlA(q.desp):"não tem"}</b>`; });
       const tt=card.querySelector("[data-sctot]"); if(tt) tt.innerHTML = r.R>0?`<span>Total do cenário · ${P.txt}</span><b>${brlA(r.total)}</b>`:"";
       const soma=r.sc.emp.reduce((a,e)=>a+(e.part||0),0), sm=card.querySelector("[data-sum]"); sm.textContent=`Participações somam ${fN(soma)}%`; sm.className="pt-sum"+(Math.abs(soma-100)>0.01?" bad":"");
@@ -2446,8 +2453,8 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       </tbody></table></div>${temR?`<p>INSS retido pelo tomador nas notas da competência, além do DAS: no Anexo IV a contribuição previdenciária fica fora do DAS (LC 123, art. 18, § 5º-C). A retenção abate a CPP e o RAT devidos na DCTFWeb e o excedente volta por PER/DCOMP (Lei 8.212/1991, art. 31; Lei 12.546/2011, art. 7º, § 6º; IN RFB 2.110/2022).</p>`:""}`:""; }
     { const lin=[]; R.forEach(r=>r.res.forEach(q=>{ if((q.ri||0)+(q.rs||0)>0.004) lin.push({r,q}); }));
       $("ptRet").innerHTML=lin.length?`<h3>Retenções na nota · ${P.txt}</h3><p>Valores retidos pelo tomador (INSS pela alíquota escolhida em cada empresa: 11%, ou 3,5% na CPRB, sobre a parte da nota informada; ISS pela alíquota da empresa). São antecipações: não somam no total de tributos, mas o INSS retido acima da contribuição devida fica parado até a restituição ou compensação.</p>
-      <div class="pt-tab"><table><thead><tr><th>Cenário · empresa</th><th>INSS retido</th><th>Contribuição previdenciária a compensar</th><th>Saldo a recuperar</th><th>ISS retido</th></tr></thead><tbody>
-      ${lin.map(({r,q})=>`<tr><td>${esc(r.sc.nome)} · ${esc(q.e.nome)}</td><td>${brlA(q.ri||0)}${q.ral&&q.ral.length?` (${q.ral.map(a=>fN(a,1)+"%").join(" e ")})`:""}</td><td>${brlA(q.rd||0)}</td><td>${q.rsal>0.004?brlA(q.rsal):"–"}</td><td>${q.rs>0.004?brlA(q.rs):"–"}</td></tr>`).join("")}
+      <div class="pt-tab"><table><thead><tr><th>Cenário · empresa</th><th>INSS retido</th><th>Contribuição previdenciária a compensar</th><th>Saldo a recuperar</th><th>ISS retido</th><th>Total a pagar (tributos + INSS retido)</th></tr></thead><tbody>
+      ${lin.map(({r,q})=>`<tr><td>${esc(r.sc.nome)} · ${esc(q.e.nome)}</td><td>${brlA(q.ri||0)}${q.ral&&q.ral.length?` (${q.ral.map(a=>fN(a,1)+"%").join(" e ")})`:""}</td><td>${brlA(q.rd||0)}</td><td>${q.rsal>0.004?brlA(q.rsal):"–"}</td><td>${q.rs>0.004?brlA(q.rs):"–"}</td><td><b>${brlA(q.pagar||0)}</b></td></tr>`).join("")}
       </tbody></table></div>`:""; }
     const usados=ROWS.filter(([k])=>R.some(r=>r.t[k]>0.004));
     $("ptTab").innerHTML=`<table><thead><tr><th>Tributos e encargos · ${P.txt} (${P.meses})</th>${R.map(r=>`<th>${pos(r)}${esc(r.sc.nome)}</th>`).join("")}</tr></thead><tbody>
