@@ -785,6 +785,8 @@ body:not(.tab-trib) #modTrib,body.client #modTrib,body.client #mainTabs{display:
 .pt-pagar{font-size:.8rem;display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:6px 8px;border-radius:6px;background:#FBF1D9;border:1px solid #E7CF94}
 .pt-pagar b{font-family:var(--f-mono);text-align:right}
 .pt-pagar .tt{font-weight:700;border-top:1px solid #E7CF94;padding-top:3px}
+.pt-pagar .eh{font-weight:600;margin-top:4px}
+.pt-pagar .ei{padding-left:12px;color:var(--muted)}
 .pt-btns{display:flex;flex-wrap:wrap;gap:8px}
 .pt-res{background:var(--navy);color:var(--on-navy);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
 .pt-res h3{color:inherit;font-size:clamp(1.3rem,2.8vw,1.8rem);font-weight:800}
@@ -2239,7 +2241,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         if(prev&&al>0) als.add(al); const vI=prev?Rp*al/100:0, vS=sg.imp==="ISS"?(issArr[pi]||0)*p.retIss/100:0; inss+=vI; iss+=vS;
         if(vI||vS) txt.push(`${parts.length>1?p.nome+": ":""}${vI?`INSS ${fN(al,1)}% sobre a receita = ${brl(vI)}`:""}${vI&&vS?"; ":""}${vS?`ISS retido ${brl(vS)}`:""}`); });
       const dev=(encRet.CPP||0)+(encRet.RAT||0)+(encRet.CPRB||0), saldo=Math.max(inss-dev,0);
-      out.ret={inss,iss,dev,saldo,al:[...als]};
+      out.ret={inss,iss,dev,saldo,al:[...als]}; out.enc={...encRet};
       if(inss||iss){ out.L.push(["Retenções na nota (caixa, não somam no total)",`${txt.join(" · ")}${inss?` · contribuição previdenciária a compensar ${brl(dev)}${saldo>0?` → saldo de ${brl(saldo)} a recuperar (PER/DCOMP)`:""}`:""}`,null]);
         if(saldo>0) out.al.push(`o INSS retido nas notas (${brlA(saldo)} acima do devido no ano) fica como crédito a restituir ou compensar: efeito no caixa, não no custo.`); } }
     out.total=Object.values(out.t).reduce((x,y)=>x+y,0);
@@ -2399,7 +2401,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         Object.entries(r.t).forEach(([k,v])=>o.t[k]=(o.t[k]||0)+v*f); o.total+=r.total*f; o.resultado+=r.resultado*f; o.R+=r.R*f;
         r.al.forEach(a=>{ const tx=P.anos.length>1&&/CBS|desoneração|2026|2028/.test(a)?`${Y.ano}: ${a}`:a; if(!o.al.includes(tx)) o.al.push(tx); }); o.inviavel=o.inviavel||r.inviavel;
         r.res.forEach((x,ei)=>{ const q=o.res[ei]||(o.res[ei]={e:x.e,reg:x.reg,total:0,rec:0,folha:0,compras:0,desp:0,last:null,mem:[]});
-          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=x.e.folha*f; const rt=x.ret||{}; q.ri=(q.ri||0)+(rt.inss||0)*f; q.rs=(q.rs||0)+(rt.iss||0)*f; q.rd=(q.rd||0)+(rt.dev||0)*f; q.rsal=(q.rsal||0)+(rt.saldo||0)*f; q.pagar=(q.pagar||0)+((x.total||0)+(rt.inss||0)-Math.min(rt.inss||0,rt.dev||0))*f; if(rt.al&&rt.al.length) q.ral=[...new Set([...(q.ral||[]),...rt.al])]; q.prolab=(q.prolab||0)+x.e.prolab*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
+          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=x.e.folha*f; const rt=x.ret||{}; q.ri=(q.ri||0)+(rt.inss||0)*f; q.rs=(q.rs||0)+(rt.iss||0)*f; q.rd=(q.rd||0)+(rt.dev||0)*f; q.rsal=(q.rsal||0)+(rt.saldo||0)*f; if(x.enc) Object.entries(x.enc).forEach(([k,v])=>{ q.enc=q.enc||{}; q.enc[k]=(q.enc[k]||0)+(v||0)*f; }); q.pagar=(q.pagar||0)+((x.total||0)+(rt.inss||0)-Math.min(rt.inss||0,rt.dev||0))*f; if(rt.al&&rt.al.length) q.ral=[...new Set([...(q.ral||[]),...rt.al])]; q.prolab=(q.prolab||0)+x.e.prolab*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
       return o; });
     return {P,R,porAno,ano0}; }
   function render(){
@@ -2412,8 +2414,10 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     R.forEach((r,si)=>{ const card=document.querySelector(`.pt-sc[data-s="${si}"]`); if(!card) return;
       r.res.forEach((q,ei)=>{ const el=card.querySelector(`.pt-emp[data-e="${ei}"]`); if(!el) return;
         el.querySelector("[data-tot]").textContent = q.rec>0?`${brlA(q.total)} · ${pc(q.total/q.rec)}`:"—";
-        { const pg=el.querySelector("[data-pagar]"), x=q.last||{}, das=q.reg==="SN"&&x.dasT?Object.values(x.dasT).reduce((a,b)=>a+b,0):0, cob=Math.min(q.ri||0,q.rd||0), fora=Math.max((q.pagar||0)-das-(q.ri||0),0), alx=(q.ral||[]).map(a=>fN(a,1)+"%").join(" e ");
-          pg.innerHTML=q.rec>0&&(q.ri||0)>0.004?`${das?`<span>DAS</span><b>${brlA(das)}</b>`:""}<span>INSS retido${alx?` (${alx} da receita)`:""}</span><b>${brlA(q.ri)}</b>${fora>0.004?`<span>${das?"Outros encargos fora do DAS":"Tributos e encargos"}${cob>0.004?` (INSS já coberto pela retenção: ${brlA(cob)})`:""}</span><b>${brlA(fora)}</b>`:cob>0.004?`<span>INSS devido (${brlA(cob)}) já coberto pela retenção</span><b>–</b>`:""}<span class="tt">Total a pagar</span><b class="tt">${brlA(q.pagar)} · ${pc(q.pagar/q.rec)}</b>`:""; }
+        { const pg=el.querySelector("[data-pagar]"), x=q.last||{}, E=q.enc||{}, encT=Object.values(E).reduce((a,b)=>a+b,0), cob=Math.min(q.ri||0,q.rd||0), alx=(q.ral||[]).map(a=>fN(a,1)+"%").join(" e ");
+          const trib=Math.max(q.total-encT,0), fo=q.e.tFolha?q.folha:0, pl=q.e.tProlab?(q.prolab||0):0, cppF=(E.CPP||0)*(fo+pl>0?fo/(fo+pl):0), cppP=(E.CPP||0)-cppF;
+          const it=(l,v,b)=>v>0.004?`<span class="ei">${l}${b>0.004?` · ${pc(v/b)} de ${brlA(b)}`:""}</span><b>${brlA(v)}</b>`:"";
+          pg.innerHTML=q.rec>0&&((q.ri||0)>0.004||encT>0.004)?`<span>${q.reg==="SN"?"DAS":"Tributos (sem encargos da folha)"}</span><b>${brlA(trib)}</b>${(q.ri||0)>0.004?`<span>INSS retido${alx?` (${alx} da receita)`:""}</span><b>${brlA(q.ri)}</b>`:""}${encT>0.004?`<span class="eh">Encargos ${q.reg==="SN"?"fora do DAS":"da folha"}</span><b></b>`+it("CPP s/ folha",cppF,fo)+it("RAT s/ folha",E.RAT||0,fo)+it("CPP s/ pró-labore",cppP,pl)+it("Terceiros s/ folha",E.TERC||0,fo)+it("CPRB (desoneração)",E.CPRB||0,0)+it("FGTS s/ folha",E.FGTS||0,fo)+(cob>0.004?`<span class="ei">(−) INSS abatido da retenção</span><b>−${brlA(cob)}</b>`:""):""}<span class="tt">Total a pagar</span><b class="tt">${brlA(q.pagar||q.total)} · ${pc((q.pagar||q.total)/q.rec)}</b>`:""; }
         el.querySelector("[data-share]").innerHTML = `<span>Receita</span><b>${brlA(q.rec)}</b><span>Folha</span><b>${q.e.tFolha?brlA(q.folha):"não tem"}</b><span>Pró-labore</span><b>${q.e.tProlab?brlA(q.prolab||0):"não tem"}</b><span>Compras</span><b>${q.e.tCompra?brlA(q.compras):"não tem"}</b><span>Despesas</span><b>${q.e.tDesp?brlA(q.desp):"não tem"}</b>`; });
       const tt=card.querySelector("[data-sctot]"); if(tt) tt.innerHTML = r.R>0?`<span>Total do cenário · ${P.txt}</span><b>${brlA(r.total)}</b>`:"";
       const soma=r.sc.emp.reduce((a,e)=>a+(e.part||0),0), sm=card.querySelector("[data-sum]"); sm.textContent=`Participações somam ${fN(soma)}%`; sm.className="pt-sum"+(Math.abs(soma-100)>0.01?" bad":"");
