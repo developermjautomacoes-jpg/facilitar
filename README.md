@@ -82,6 +82,13 @@ Empresas sem segregação calculam exatamente como antes. Novos segmentos: TI/so
 - Locação: segmentos "Locação de bens móveis" e "Locação / sublocação de imóveis de terceiros", sem ICMS/ISS (no Simples, Anexo III sem a parcela de ISS) e, nos imóveis, CBS/IBS com redução de 70% (LC 214, art. 261, parágrafo único).
 - Aluguel pago a terceiros: campo próprio nas Informações padrão; a parte paga a locador contribuinte gera crédito de CBS/IBS à alíquota reduzida em 70% (regime regular e Simples híbrido) e entra nas despesas.
 
+### Planejamento tributário: início de atividade e DAS da competência
+- "Início de atividade": mês de abertura, mês em que toda a receita informada é faturada e receita anterior. O período passa a ser o ano do faturamento.
+- Regras de 2027 (Res. CGSN 190/2026): 1º e 2º meses na 1ª faixa com fator r de 0,28; do 3º ao 13º mês, RBT12 proporcional; no mês em que passa o sublimite, ISS/ICMS/IBS seguem no DAS; avisos de sublimite, limite e de reconhecimento da receita.
+- Tabelas do Simples de 2027 e 2028 com CBS e IBS na partilha (LC 214/2025, Anexos XVIII a XXII) e ISS efetivo limitado a 5% com redistribuição aos demais tributos.
+- Quadro "DAS da competência" com o valor do DAS e a partilha por tributo de cada empresa do Simples (tela e PDF).
+- No Presumido, faturamento concentrado em um trimestre usa o limite de R$ 60 mil do adicional do IRPJ.
+
 ### Precificação
 `#/precificacao` (também pelo botão no Planejamento) calcula o preço de venda pelo método do divisor para Simples puro, Simples híbrido, Lucro Presumido e Lucro Real, no ano escolhido (2026 a 2035). A regra é toda no navegador (`features/precificacao/precificacaoCalc.ts`), com as alíquotas da transição em `src/lib/reforma.ts`: CBS de referência 11,3% (TCU, 28/10/2026), cobrada com −0,1 ponto em 2027-2028 (art. 347), IBS 0,1% de teste e proporcional de 2029 a 2032, ICMS/ISS a 90/80/70/60% de 2029 a 2032 e extintos em 2033, PIS/COFINS só em 2026. CBS/IBS por fora, sobre o preço sem ICMS/ISS (LC 214, art. 12, V). A base legal aparece no rodapé da tela.
 
