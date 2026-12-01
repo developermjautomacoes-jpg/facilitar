@@ -1914,6 +1914,10 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     saude:{nome:"Saúde (clínica, consultório, exames)", pi:32, pcs:32, anexo:"r", imp:"ISS", red:60,
       dica:"Saúde: a redução de 60% da CBS/IBS vale para os serviços listados no Anexo III da LC 214/2025 (art. 130). Serviços hospitalares, de auxílio diagnóstico e terapia com estrutura própria podem usar presunção de 8%/12% (Lei 9.249/1995, art. 15, § 1º, III, a): nesse caso use o segmento Serviços hospitalares."},
     educacao:{nome:"Educação / ensino", pi:32, pcs:32, anexo:"III", imp:"ISS", red:60},
+    loc_moveis:{nome:"Locação de bens móveis (sem ISS)", pi:32, pcs:32, anexo:"III", imp:"NAO",
+      dica:"Locação de bens móveis: não incide ISS (STF, Súmula Vinculante 31); no Simples, Anexo III sem a parcela de ISS (LC 123/2006, art. 18, § 5º-A). Presunção de 32%. CBS/IBS com alíquota cheia."},
+    loc_imoveis:{nome:"Locação / sublocação de imóveis de terceiros (sem ISS)", pi:32, pcs:32, anexo:"III", imp:"NAO", red:70,
+      dica:"Locação e sublocação de imóveis: não incide ISS; no Simples, sem a parcela de ISS do DAS (a lei manda o fator r para administração e locação de imóveis de terceiros: LC 123, art. 18, §§ 5º-D, I, e 5º-M; ajuste o Anexo na empresa se for o caso). Locação de imóvel próprio é vedada no Simples (art. 17, XV). CBS/IBS com redução de 70% (LC 214/2025, art. 261, parágrafo único); o redutor social do art. 260 vale só para imóvel residencial."},
     contabil:{nome:"Serviços contábeis (escritório de contabilidade)", pi:32, pcs:32, anexo:"III", imp:"ISS", issFixo:true, red:30},
     constr_mat:{nome:"Construção civil · empreitada com material", pi:8, pcs:12, anexo:"IV", imp:"ISS"},
     constr_mo:{nome:"Construção civil · só mão de obra", pi:32, pcs:32, anexo:"IV", imp:"ISS"}
@@ -1931,10 +1935,10 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   const BASE_F=[
     ["grp","Receita"],["rec","Receita bruta anual","R$"],["seg","Segmento","sel"],["pInter","Vendas interestaduais (% da receita)","%"],["pNC","Desse total, a não contribuinte (% · DIFAL)","%"],
     ["grp","Compras e créditos"],["compras","Compras","R$"],["credIcms","Crédito de ICMS","R$"],["credPis","Crédito de PIS (não cumulativo)","R$"],["credCof","Crédito de COFINS (não cumulativo)","R$"],["pCred","Compras com crédito de CBS/IBS (fornecedor do regime regular)","%"],
-    ["grp","Custos e despesas · valores em cinza são calculados automaticamente; digite para substituir"],["desp","Outras despesas","R$"],["custoLR","Custo da compra · Lucro Real","R$"],["custoLP","Custo da compra · Lucro Presumido","R$"],["custoSN","Custo da compra · Simples Nacional","R$"],
+    ["grp","Custos e despesas · valores em cinza são calculados automaticamente; digite para substituir"],["desp","Outras despesas","R$"],["aluguel","Aluguel pago a terceiros (imóvel)","R$"],["pAlug","Aluguel com crédito de CBS/IBS (locador contribuinte)","%"],["custoLR","Custo da compra · Lucro Real","R$"],["custoLP","Custo da compra · Lucro Presumido","R$"],["custoSN","Custo da compra · Simples Nacional","R$"],
     ["grp","Folha"],["folha","Folha salarial anual","R$"],["prolab","Pró-labore anual","R$"],
     ["grp","Ajustes (opcional)"],["st","Receita com ICMS-ST","%"],["mono","Receita monofásica PIS/COFINS","%"],["issFix","ISS fixo de cada empresa (escritório contábil no Simples)","R$"]];
-  const BASE_DEF={rec:0,seg:"comercio",pInter:0,pNC:0,compras:0,credIcms:0,credPis:0,credCof:0,desp:0,custoLR:0,custoLP:0,custoSN:0,folha:0,prolab:0,st:0,mono:0,issFix:0,pCred:100};
+  const BASE_DEF={rec:0,seg:"comercio",pInter:0,pNC:0,compras:0,credIcms:0,credPis:0,credCof:0,desp:0,custoLR:0,custoLP:0,custoSN:0,folha:0,prolab:0,st:0,mono:0,issFix:0,pCred:100,aluguel:0,pAlug:0};
   const empNova=(n,part,reg)=>({nome:n,part,reg:reg||"SN",seg:"",anexo:"auto",inc:false,socio:true,modo:"puro"});
   const DEF=()=>({ano:"2027",v3:1,v4:1,v5:1,pIni:"2027-01",pFim:"2027-12",base:{...BASE_DEF},par:JSON.parse(JSON.stringify(PAR_DEF)),scen:[
     {nome:"Cenário 1",emp:[empNova("Empresa A",50,"SN"),empNova("Empresa B",50,"SN")]},
@@ -1950,7 +1954,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   ["LR","LP","SN","RT"].forEach(k=>S.par[k]=Object.assign({},PAR_DEF[k],S.par[k]||{})); S.par.PRES=Object.assign({},PAR_DEF.PRES,S.par.PRES||{}); S.par.ANOS=S.par.ANOS||{};
   const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
   const reforma=()=>S.ano>="2027";
-  const MONEY=["rec","compras","credIcms","credPis","credCof","desp","custoLR","custoLP","custoSN","folha","prolab","issFix"];
+  const MONEY=["rec","compras","credIcms","credPis","credCof","desp","aluguel","custoLR","custoLP","custoSN","folha","prolab","issFix"];
   const mens=()=>S.per==="mensal", MF=()=>mens()?12:1, perTxt=()=>mens()?"mensal":"anual";
   const lim240=()=>mens()?"R$ 20 mil/mês":"R$ 240 mil";
 
@@ -1981,28 +1985,31 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       return {seg,f:tot>0?clampP(x.p)/tot:1/A.length,anexo:x.anexo||"auto",iss:x.iss!=null&&x.iss!==""?+x.iss:null,
         red:x.red!=null&&x.red!==""?clampP(x.red):(sg.red||0),cprb:x.cprb!=null?!!x.cprb:cprbPad(seg),nome:sg.nome}; }); }
   // parte da empresa referente a uma atividade (o crédito de ICMS fica com as atividades sujeitas ao ICMS)
-  const subAtv=(e,a,parts)=>{ const ic=s=>(SEG[s]||{}).imp!=="ISS", fi=parts.filter(x=>ic(x.seg)).reduce((t,x)=>t+x.f,0);
+  const subAtv=(e,a,parts)=>{ const ic=s=>((SEG[s]||SEG.comercio).imp||"ICMS")==="ICMS", fi=parts.filter(x=>ic(x.seg)).reduce((t,x)=>t+x.f,0);
     return {...e,rec:e.rec*a.f,seg:a.seg,anexo:a.anexo,redRT:a.red,credIcms:ic(a.seg)&&fi>0?e.credIcms*a.f/fi:0}; };
   const segTxt=e=>segAtv(e)?ativsDe(e).map(p=>`${p.nome} ${pc(p.f,1)}`).join(" · "):(SEG[e.seg]||{}).nome||"";
   function derivados(B){ const r=reforma(), bC=Math.max(B.compras-B.credIcms*icmsF(),0)*(B.pCred==null?100:B.pCred)/100, cbsCr=bC*cbsEf()/100, ibsCr=bC*ibsAl()/100;
     const cp = B.credPis || (r?0:B.compras*S.par.LR.PIS/100), cc = B.credCof || (r?0:B.compras*S.par.LR.COFINS/100);
-    return { credPis:cp, credCof:cc, cbsCred:r?cbsCr:0, ibsCred:r?ibsCr:0,
+    /* aluguel de imóvel pago a locador contribuinte: crédito de CBS/IBS à alíquota reduzida em 70% (LC 214, arts. 47 e 261, parágrafo único) */
+    const bA=(B.aluguel||0)*(B.pAlug||0)/100*0.3;
+    return { credPis:cp, credCof:cc, cbsCred:r?cbsCr:0, ibsCred:r?ibsCr:0, alugCbs:r?bA*cbsEf()/100:0, alugIbs:r?bA*ibsAl()/100:0,
       custoLR: B.custoLR || Math.max(B.compras-B.credIcms*icmsF()-(r?cbsCr+ibsCr:cp+cc),0),
       custoLP: B.custoLP || Math.max(B.compras-B.credIcms*icmsF()-(r?cbsCr+ibsCr:0),0),
       custoSN: B.custoSN || B.compras }; }
   // dados de uma empresa = informações padrão × participação
   // campos que não se aplicam à operação do segmento (ficam ocultos e valem zero)
   const OCULTA={servicos:["pInter","pNC","credIcms","st","mono"],hospitalar:["pInter","pNC","credIcms","st","mono"],constr_mat:["pInter","pNC","credIcms","st","mono"],contabil:["pInter","pNC","credIcms","st","mono"],constr_mo:["pInter","pNC","credIcms","st","mono"],transp_cargas:["pNC","st","mono"],transp_pass:["pNC","st","mono"],grafica:["mono"]};
-  const OC_ISS=["pInter","pNC","credIcms","st","mono"], ocultaDe=s=>OCULTA[s]||((SEG[s]||{}).imp==="ISS"?OC_ISS:[]);
+  const OC_ISS=["pInter","pNC","credIcms","st","mono"], ocultaDe=s=>OCULTA[s]||(["ISS","NAO"].includes((SEG[s]||{}).imp)?OC_ISS:[]);
   const segsUso=()=>{ const u=new Set([S.base.seg]); S.scen.forEach(sc=>sc.emp.forEach(e=>{ const A=segAtv(e); if(A) A.forEach(x=>u.add(SEG[x.seg]?x.seg:(e.seg||S.base.seg))); else u.add(e.seg||S.base.seg); })); return [...u]; };
   const vis=k=>{ const us=segsUso(); return (k!=="issFix"||us.some(x=>(SEG[x]||{}).issFixo))&&!us.every(x=>ocultaDe(x).includes(k))&&!(reforma()&&(k==="credPis"||k==="credCof"||k==="mono")); };
   const BV=()=>{ const o={...S.base}; Object.keys(o).forEach(k=>{ if(k!=="seg"&&!vis(k)) o[k]=0; }); return o; };
-  const TEM={tFolha:["folha","prolab"],tCompra:["compras","credIcms","credPis","credCof","cbsCred","ibsCred","custoLR","custoLP","custoSN"],tDesp:["desp"]};
+  const TEM={tFolha:["folha","prolab"],tCompra:["compras","credIcms","credPis","credCof","cbsCred","ibsCred","custoLR","custoLP","custoSN"],tDesp:["desp","aluguel","alugCbs","alugIbs"]};
   const tem=(e,k)=>e[k]!==false;
   function empDados(e,i,arr){ arr=arr||[e]; const B=BV(), D=derivados(B), f=(e.part||0)/100, o={nome:e.nome,reg:e.reg,redRT:e.redRT,ativ:e.ativ,deson:e.deson,cprb:e.cprb,exp:e.exp,seg:e.seg||B.seg,anexo:e.anexo,inc:e.inc,socio:e.socio,modo:e.modo,part:e.part,pInter:B.pInter,pNC:B.pNC,st:B.st,mono:B.mono};
     o.rec=B.rec*f*MF(); o.issFix=(B.issFix||0)*MF(); /* ISS fixo: valor de cada empresa, não é rateado */
     Object.entries(TEM).forEach(([flag,keys])=>{ const soma=arr.filter(x=>tem(x,flag)).reduce((a,x)=>a+(x.part||0),0), fi=tem(e,flag)&&soma>0?(e.part||0)/soma:0; o[flag]=tem(e,flag);
       keys.forEach(k=>o[k]=(k in D?D[k]:B[k])*fi*MF()); });
+    o.cbsCred=(o.cbsCred||0)+(o.alugCbs||0); o.ibsCred=(o.ibsCred||0)+(o.alugIbs||0); o.desp=(o.desp||0)+(o.aluguel||0);
     return o; }
 
   // ---------- cálculos
@@ -2026,6 +2033,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     return o; }
   function icmsRegular(e,P,permiteInc){ const sg=SEG[e.seg]||SEG.comercio, o={}, L=[]; let cred=0; const F=icmsF();
     const naoST=1-Math.min(Math.max(e.st,0),100)/100;
+    if(sg.imp==="NAO"){ L.push(["Sem ISS/ICMS (locação)",`${brl(e.rec)}: locação não é serviço da LC 116/2003 nem circulação de mercadoria`,0]); return {o,L,cred:0,deb:0}; }
     if(F===0){ L.push([sg.imp==="ISS"?"ISS extinto":"ICMS extinto",`a partir de 2033 (LC 214/2025, art. 543): substituído pelo IBS`,0]); return {o,L,cred,deb:0}; }
     if(sg.imp==="ISS"){ o.ISS=e.rec*P.ISS/100*F; L.push(["ISS",`${fN(P.ISS*F)}% sobre ${brl(e.rec)}${F<1?` (${fN(P.ISS)}% × ${fN(F*100,0)}%, transição)`:""}`,o.ISS]); return {o,L,cred,deb:o.ISS}; }
     const re=e.rec*e.pInter/100*naoST, ri=e.rec*(1-e.pInter/100)*naoST, inc=permiteInc&&e.inc;
@@ -2058,9 +2066,9 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     const refTxt=S.ano<="2028"?`referência ${S.ano} de ${fN(cbsRef())}% − ${fN(cbsRef()-cbsEf())} p.p., art. 347`:`referência ${S.ano} de ${fN(cbsRef())}%`;
     const ibsOrig=anoPar("ibs")!=null?` (alíquota informada para ${S.ano})`:S.ano<="2028"?" (teste, art. 344)":S.ano>="2033"?" (referência plena)":` (${fN((1-icmsF())*100,0)}% da referência de ${fN(R.IBSREF)}%)`;
     if(parts.length===1){ const p=parts[0], red=p.red;
-      out.L.push(["CBS (regime regular)",`${fN(p.aC)}% (${refTxt}${red?`; redução de ${fN(red,0)}%${red===30?" · art. 127":""}`:""}) sobre ${brl(p.base)} (receita sem ICMS/ISS, art. 12, V) − crédito das compras ${brl(cr)}${fc<1?` (compras também com redução de ${fN(red,0)}%)`:""}`,deb-cr]);
+      out.L.push(["CBS (regime regular)",`${fN(p.aC)}% (${refTxt}${red?`; redução de ${fN(red,0)}%${red===30?" · art. 127":red===70?" · art. 261":""}`:""}) sobre ${brl(p.base)} (receita sem ICMS/ISS, art. 12, V) − crédito das compras ${brl(cr)}${fc<1?` (compras também com redução de ${fN(red,0)}%)`:""}`,deb-cr]);
       out.L.push([`IBS (${S.ano})`,`${fN(p.aI,3)}%${ibsOrig}${red?` com redução de ${fN(red,0)}%`:""} = ${ibsTxt(p.aI)} sobre ${brl(p.base)} − crédito ${brl(crI)}`,dIbs-crI]); return; }
-    const det=c=>parts.map(p=>`${p.nome}: ${fN(c?p.aC:p.aI,c?2:3)}%${p.red?` (redução de ${fN(p.red,0)}%${p.red===30?", art. 127":p.red===60?", arts. 128-133":""})`:""} sobre ${brl(p.base)}`).join("; ");
+    const det=c=>parts.map(p=>`${p.nome}: ${fN(c?p.aC:p.aI,c?2:3)}%${p.red?` (redução de ${fN(p.red,0)}%${p.red===30?", art. 127":p.red===60?", arts. 128-133":p.red===70?", art. 261":""})`:""} sobre ${brl(p.base)}`).join("; ");
     out.L.push(["CBS (regime regular)",`receitas segregadas (${refTxt}; base sem ICMS/ISS, art. 12, V) · ${det(true)} − crédito das compras ${brl(cr)}${fc<1?" (parte das compras com redução)":""}`,deb-cr]);
     out.L.push([`IBS (${S.ano})`,`receitas segregadas${ibsOrig} · ${det(false)} − crédito ${brl(crI)}`,dIbs-crI]); }
   function calcEmp(e,reg,ctx){
@@ -2081,7 +2089,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         const t0=(out.t.ICMS||0)+(out.t.ISS||0);
         Object.entries(T.p[i]).forEach(([k,v])=>{ let val=das*v/100;
           if(k==="ICMS"){ val*=(1-stF); if(fora) val=0; }
-          if(k==="ISS"){ val=Math.min(val,Rp*0.05); if(fora||sgS.issFixo) val=0; }
+          if(k==="ISS"){ val=Math.min(val,Rp*0.05); if(fora||sgS.issFixo||sgS.imp==="NAO") val=0; } /* locação: Anexo III sem a parcela de ISS (LC 123, art. 18, § 5º-A) */
           if((k==="ICMS"||k==="ISS")&&icmsF()<1){ const ib=val*(1-icmsF()); if(!hib) add(k==="ICMS"?"IBSUF":"IBSMUN",ib); val-=ib; }
           if(k==="PIS"||k==="COFINS"){ if(ref){ if(!hib) add("CBS",val); return; } val*=(1-moF); }
           if(k==="IPI"&&ref){ if(!hib) add("CBS",val); return; }
@@ -2093,7 +2101,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       out.L.push(["DAS",`${multi?`soma das atividades (${parts.map(p=>`${p.nome} ${pc(p.ef)}`).join("; ")}): ${brl(R)} × ${pc(R>0?dasBr/R:0)} em média`:`${brl(R)} × ${pc(parts[0].ef)}`}${issFixo?" sem a parcela de ISS"+(multi?" da atividade contábil":""):""}${hib?`${issFixo?" ·":""} sem a parcela de PIS/COFINS/IPI (CBS paga por fora)`:ref?" · parcela de PIS/COFINS/IPI vira CBS dentro do DAS":""}${icmsF()<1?(hib?` · parcela de ICMS/ISS a ${fN(icmsF()*100,0)}% (o restante é IBS por fora)`:` · ${fN((1-icmsF())*100,0)}% da parcela de ICMS/ISS vira IBS dentro do DAS`):""}${stF||moF?" · sem ICMS-ST/monofásico":""}`,dasLiq]);
       let icFora=null;
       if(fora){ icFora=icmsAtv(e,S.par.LP,false,parts); Object.entries(icFora.o).forEach(([k,v])=>add(k,v)); icFora.L.forEach(x=>out.L.push(x)); out.creds+=icFora.cred;
-        out.al.push(`receita acima do sublimite de R$ 3,6 milhões: ${[...new Set(parts.map(p=>(SEG[p.seg]||SEG.comercio).imp))].join(" e ")} apurado fora do DAS.`);
+        out.al.push(`receita acima do sublimite de R$ 3,6 milhões: ${[...new Set(parts.map(p=>(SEG[p.seg]||SEG.comercio).imp).filter(x=>x!=="NAO"))].join(" e ")||"ICMS/ISS"} apurado fora do DAS.`);
         if(!hib&&ibsAl()>0){ let dI=0, base=0; parts.forEach((p,pi)=>{ const b=Math.max(R*p.f-icFora.debs[pi],0); base+=b; dI+=b*ibsAl()*(1-p.red/100)/100; });
           const aI=base>0?dI/base*100:ibsAl(), cI=Math.min(e.ibsCred||0,dI);
           addIBS(add,dI-cI); out.creds+=cI; out.L.push([`IBS fora do DAS (${S.ano})`,`acima do sublimite o IBS também sai do DAS (LC 123/2006, art. 13-A): ${fN(aI,3)}%${multi?" em média":""} (${ibsTxt(aI)}) sobre ${brl(base)} − crédito ${brl(cI)}`,dI-cI]); } }
@@ -2183,7 +2191,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   // ---------- telas
   const ROWS=[["IRPJ","IRPJ"],["CSLL","CSLL"],["PIS","PIS"],["COFINS","COFINS"],["CBS","CBS"],["IBSUF","IBS estadual"],["IBSMUN","IBS municipal"],["ICMS","ICMS"],["ISS","ISS"],["DIFAL","DIFAL"],["IPI","IPI"],["CPP","CPP"],["CPRB","CPRB (desoneração)"],["RAT","RAT"],["TERC","Terceiros"],["FGTS","FGTS"]];
   const segOpts=(sel,padrao)=>(padrao?`<option value=""${!sel?" selected":""}>Segmento padrão</option>`:"")+Object.entries(SEG).map(([k,v])=>`<option value="${k}"${k===sel?" selected":""}>${v.nome}</option>`).join("");
-  function renderBase(){ const B=S.base, D=derivados(BV()), iss=(SEG[B.seg]||{}).imp==="ISS";
+  function renderBase(){ const B=S.base, D=derivados(BV()), iss=(SEG[B.seg]||{}).imp!=="ICMS";
     const ph={credPis:D.credPis,credCof:D.credCof,custoLR:D.custoLR,custoLP:D.custoLP,custoSN:D.custoSN};
     $("ptBase").innerHTML=BASE_F.map(([k,l,t],i)=>{
       if(k==="grp"){ let j=i+1, tem=false; while(j<BASE_F.length&&BASE_F[j][0]!=="grp"){ if(vis(BASE_F[j][0])) tem=true; j++; } return tem?`<div class="grp">${l}</div>`:""; }
@@ -2195,7 +2203,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       const auto=ph[k]!=null&&!B[k], dis=reforma()&&(k==="credPis"||k==="credCof");
       return `<div class="field"><label>${l}</label><div class="ctl${dis?" locked":""}"><span>${t}</span><input data-b="${k}" inputmode="decimal" ${dis?'disabled ':''}placeholder="${dis?"extinto em 2027":auto?fN(ph[k]):"0,00"}" value="${B[k]?fN(B[k]):""}"></div></div>`; }).join(""); }
   const anxOpts=sel=>["auto","I","II","III","IV","V","r"].map(a=>`<option value="${a}"${a===sel?" selected":""}>${a==="auto"?"Anexo automático":a==="r"?"Anexo III ou V (fator r)":"Anexo "+a}</option>`).join("");
-  const RED_ATV=[[0,"Nenhuma"],[30,"30% · art. 127 (profissões regulamentadas)"],[40,"40% · bares, hotelaria, transporte"],[60,"60% · saúde, educação (arts. 128-133)"],[100,"Alíquota zero"]];
+  const RED_ATV=[[0,"Nenhuma"],[30,"30% · art. 127 (profissões regulamentadas)"],[40,"40% · bares, hotelaria, transporte"],[60,"60% · saúde, educação (arts. 128-133)"],[70,"70% · locação de imóveis (art. 261)"],[100,"Alíquota zero"]];
   // receitas segregadas por atividade (mesma empresa com serviços de Anexo, presunção, ISS ou redução de CBS/IBS diferentes)
   function atvHTML(e,reg){ const A=segAtv(e);
     if(!A) return `<div class="pt-atv off"><button type="button" class="linkbtn pt-atv-on">+ Segregar receitas por atividade</button><span class="hint">Para a mesma empresa com serviços (ou vendas) de Anexo, presunção, ISS ou redução de CBS/IBS diferentes.</span></div>`;
@@ -2213,7 +2221,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       <div class="pt-atv-f"><button type="button" class="addbtn pt-atv-add">+ Atividade</button><span class="pt-sum${Math.abs(tot-100)>0.01?" bad":""}" data-atvsum>Atividades somam ${fN(tot)}%</span></div></div>`; }
   function empHTML(e,si,ei){ const reg=e.reg, A=segAtv(e);
     const anx=anxOpts(e.anexo);
-    const seg=SEG[e.seg||S.base.seg]||SEG.comercio, servico=A?A.every(x=>(SEG[x.seg]||seg).imp==="ISS"):seg.imp==="ISS";
+    const seg=SEG[e.seg||S.base.seg]||SEG.comercio, servico=A?A.every(x=>(SEG[x.seg]||seg).imp!=="ICMS"):seg.imp!=="ICMS";
     const anxDe=(sg,an)=>an&&an!=="auto"?an:sg.anexo, temIV=A?A.some(x=>anxDe(SEG[x.seg]||seg,x.anexo)==="IV"):anxDe(seg,e.anexo)==="IV";
     return `<div class="pt-emp" data-s="${si}" data-e="${ei}" data-reg="${reg}">
       <div class="pt-emp-h"><input data-k="nome" value="${esc(e.nome)}" aria-label="Nome da empresa"><button type="button" class="rm pt-rm" title="Excluir empresa" aria-label="Excluir empresa">×</button></div>
@@ -2225,7 +2233,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         ${reg==="SN"?`<div class="field wide"><label>CBS/IBS a partir de 2027</label><div class="pt-modo"><label><input type="radio" name="modo-${si}-${ei}" data-k="modo" value="puro"${e.modo!=="hibrido"?" checked":""}><span>Simples puro (por dentro)</span></label><label><input type="radio" name="modo-${si}-${ei}" data-k="modo" value="hibrido"${e.modo==="hibrido"?" checked":""}><span>Híbrido (CBS/IBS por fora)</span></label></div></div>`:""}
       </div>
       ${atvHTML(e,reg)}
-      ${!A&&(reg!=="SN"||e.modo==="hibrido")?`<div class="pt-f"><div class="field wide"><label>Redução da CBS/IBS (regime diferenciado)</label><select class="sel" data-k="redRT">${[[0,"Nenhuma · alíquota padrão"],[30,"30% · profissões regulamentadas (art. 127)"],[40,"40% · bares, restaurantes, hotelaria, transporte coletivo"],[60,"60% · saúde, educação e demais do art. 128"],[100,"Alíquota zero"]].map(([v,t])=>`<option value="${v}"${redOf(e.seg?e:{...e,seg:S.base.seg})===v?" selected":""}>${t}</option>`).join("")}</select>${redOf(e.seg?e:{...e,seg:S.base.seg})===30?`<span class="hint">Art. 127, § 1º, II: sócios habilitados no conselho, sem sócio PJ, sem participação em outra PJ, sem atividade diversa e serviços prestados pelos sócios.</span>`:""}</div></div>`:""}
+      ${!A&&(reg!=="SN"||e.modo==="hibrido")?`<div class="pt-f"><div class="field wide"><label>Redução da CBS/IBS (regime diferenciado)</label><select class="sel" data-k="redRT">${[[0,"Nenhuma · alíquota padrão"],[30,"30% · profissões regulamentadas (art. 127)"],[40,"40% · bares, restaurantes, hotelaria, transporte coletivo"],[60,"60% · saúde, educação e demais do art. 128"],[70,"70% · locação de imóveis (art. 261)"],[100,"Alíquota zero"]].map(([v,t])=>`<option value="${v}"${redOf(e.seg?e:{...e,seg:S.base.seg})===v?" selected":""}>${t}</option>`).join("")}</select>${redOf(e.seg?e:{...e,seg:S.base.seg})===30?`<span class="hint">Art. 127, § 1º, II: sócios habilitados no conselho, sem sócio PJ, sem participação em outra PJ, sem atividade diversa e serviços prestados pelos sócios.</span>`:""}</div></div>`:""}
       <div class="pt-tem"><span>Esta empresa tem:</span>
         <label><input type="checkbox" data-k="tFolha"${tem(e,"tFolha")?" checked":""}><i>Folha e pró-labore</i></label>
         <label><input type="checkbox" data-k="tCompra"${tem(e,"tCompra")?" checked":""}><i>Compras</i></label>
@@ -2269,6 +2277,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     [/^− Crédito de ICMS/,"CF, art. 155, § 2º, I · LC 87/1996, arts. 19 e 20 (não cumulatividade)"],
     [/^Receita com ICMS-ST/,"LC 87/1996, arts. 6º a 10 (substituição tributária)"],
     [/^DIFAL/,"CF, art. 155, § 2º, VII e VIII (EC 87/2015) · LC 87/1996, com a LC 190/2022"],
+    [/^Sem ISS\/ICMS/,"STF, Súmula Vinculante 31 (locação de bens móveis) · LC 116/2003, lista de serviços (locação não incluída) · LC 123/2006, art. 18, §§ 4º, V, e 5º-A (Anexo III sem a parcela de ISS)"],
     [/^ISS fixo/,"LC 123/2006, art. 18, §§ 5º-B, XIV, e 22-A · DL 406/1968, art. 9º, §§ 1º e 3º"],
     [/^ISS/,"LC 116/2003, arts. 1º, 8º, II, e 8º-A (alíquota de 2% a 5%) · transição 2029-2032: LC 116/2003, art. 8º-B (LC 214/2025, art. 508)"],
     [/^CBS/,"LC 214/2025: arts. 12 (base sem ICMS/ISS até 2032), 14, 47 a 57 (créditos), 126-127 (reduções), 347 (−0,1 p.p. em 2027-28), 349 e 353 a 359 (alíquota de referência de cada ano, 2027-2035) e 542 (extinção do PIS/COFINS)"],

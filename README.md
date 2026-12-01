@@ -79,6 +79,8 @@ Cada empresa do cenário pode separar a receita por atividade ("+ Segregar recei
 - CBS/IBS: base e redução de cada atividade (LC 214/2025, arts. 12, V, e 126 a 133), crédito das compras uma vez só na empresa; alerta do art. 127, § 1º, II quando a redução de 30% convive com outra atividade.
 - Desoneração da folha: CPRB só sobre a receita das atividades marcadas e CPP integral na proporção das demais (Lei 12.546/2011, art. 9º, § 1º, e art. 9º-A).
 Empresas sem segregação calculam exatamente como antes. Novos segmentos: TI/software, engenharia/arquitetura, advocacia, saúde e educação.
+- Locação: segmentos "Locação de bens móveis" e "Locação / sublocação de imóveis de terceiros", sem ICMS/ISS (no Simples, Anexo III sem a parcela de ISS) e, nos imóveis, CBS/IBS com redução de 70% (LC 214, art. 261, parágrafo único).
+- Aluguel pago a terceiros: campo próprio nas Informações padrão; a parte paga a locador contribuinte gera crédito de CBS/IBS à alíquota reduzida em 70% (regime regular e Simples híbrido) e entra nas despesas.
 
 ### Precificação
 `#/precificacao` (também pelo botão no Planejamento) calcula o preço de venda pelo método do divisor para Simples puro, Simples híbrido, Lucro Presumido e Lucro Real, no ano escolhido (2026 a 2035). A regra é toda no navegador (`features/precificacao/precificacaoCalc.ts`), com as alíquotas da transição em `src/lib/reforma.ts`: CBS de referência 11,3% (TCU, 28/10/2026), cobrada com −0,1 ponto em 2027-2028 (art. 347), IBS 0,1% de teste e proporcional de 2029 a 2032, ICMS/ISS a 90/80/70/60% de 2029 a 2032 e extintos em 2033, PIS/COFINS só em 2026. CBS/IBS por fora, sobre o preço sem ICMS/ISS (LC 214, art. 12, V). A base legal aparece no rodapé da tela.
