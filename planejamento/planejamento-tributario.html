@@ -854,6 +854,7 @@ body:not(.tab-trib) #modTrib,body.client #modTrib,body.client #mainTabs{display:
 .pt-tem input:focus-visible+i{outline:2px solid var(--gold);outline-offset:2px}
 .pt-share b{font-family:var(--f-mono);color:var(--fg)}
 .pt-sum{font-size:.76rem}
+button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!important;font-weight:700;color:var(--surface)!important;background:var(--bad)!important;border-color:var(--bad)!important}
 .pt-atv{border:1px dashed var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
 .pt-atv.off{align-items:flex-start;gap:2px}
 .pt-atv.off .linkbtn{padding:2px 0}
@@ -1863,7 +1864,7 @@ body:not(.tab-trib) #modTrib,body.client #modTrib,body.client #mainTabs{display:
     { const p=card.querySelector(".caddesc"); if(p) p.textContent=descTermo(C); }
     render(); });
   cl.addEventListener("click",e=>{ const b=e.target.closest(".cadrm"); if(!b) return; const id=b.closest(".cad").dataset.id; const C=cadGet(id);
-    if(!confirm(`Excluir ${C?C.apelido:"a empresa"} do cadastro?`)) return; CAD=CAD.filter(c=>c.id!==id); cadSave(); renderCad(); refreshCadSel(); render(); });
+    if(!window.facArmar(b,"Excluir?")) return; CAD=CAD.filter(c=>c.id!==id); cadSave(); renderCad(); refreshCadSel(); render(); });
   renderCad();
   fill(load());
   if(window.__FAC_EMBED==="trib"){ setView("acct"); document.body.classList.add("embed-trib"); } else setView("client"); // a tela inicial é sempre a do cliente; a contabilidade exige senha (exceto embutido no sistema interno)
@@ -2405,6 +2406,10 @@ body:not(.tab-trib) #modTrib,body.client #modTrib,body.client #mainTabs{display:
   function phBase(){ const D=derivados(BV()); ["credPis","credCof","custoLR","custoLP","custoSN"].forEach(k=>{ const i=document.querySelector(`#ptBase input[data-b="${k}"]`); if(i&&!i.disabled) i.placeholder=S.base[k]?"0,00":fN(D[k]); }); }
   $("ptBase").addEventListener("input",e=>{ const k=e.target.dataset.b; if(!k||e.target.tagName==="SELECT") return; S.base[k]=parse(e.target.value); save(); phBase(); render(); });
   $("ptBase").addEventListener("change",e=>{ const k=e.target.dataset.b; if(!k) return; if(e.target.tagName==="SELECT"){ S.base[k]=e.target.value; save(); renderBase(); renderGrid(); render(); return; } e.target.value=S.base[k]?fN(S.base[k]):""; });
+  // confirmação em dois cliques (o confirm() do navegador é bloqueado em páginas embutidas, como o artefato)
+  const armar=window.facArmar=function(b,txt){ if(b.dataset.arm==="1"){ clearTimeout(b._t); return true; }
+    b.dataset.arm="1"; b._txt=b.textContent; b.textContent=txt; b.classList.add("armed");
+    b._t=setTimeout(()=>{ b.dataset.arm=""; b.textContent=b._txt; b.classList.remove("armed"); },4000); return false; };
   const grid=$("ptGrid");
   const upd=el=>{ const card=el.closest(".pt-sc"), emp=el.closest(".pt-emp"); if(!card) return; const sc=S.scen[+card.dataset.s];
     if(el.dataset.sk){ sc.nome=el.value; save(); return "sk"; }
@@ -2432,7 +2437,7 @@ body:not(.tab-trib) #modTrib,body.client #modTrib,body.client #mainTabs{display:
     if(b.classList.contains("pt-add")){ const sc=S.scen[+b.dataset.s], n=sc.emp.length+1; sc.emp.forEach(x=>x.part=100/n); sc.emp.push(empNova("Empresa "+String.fromCharCode(64+n),100/n,sc.emp[sc.emp.length-1].reg)); save(); renderGrid(); render(); }
     if(b.classList.contains("pt-eq")){ const sc=S.scen[+b.dataset.s]; sc.emp.forEach(x=>x.part=100/sc.emp.length); save(); renderGrid(); render(); }
     if(b.classList.contains("pt-rm")){ const emp=b.closest(".pt-emp"), sc=S.scen[+emp.dataset.s]; if(sc.emp.length<2) return; sc.emp.splice(+emp.dataset.e,1); sc.emp.forEach(x=>x.part=100/sc.emp.length); save(); renderGrid(); render(); }
-    if(b.classList.contains("pt-rmsc")){ const si=+b.dataset.s; if(S.scen.length<2||!confirm(`Excluir o cenário "${S.scen[si].nome}"?`)) return; S.scen.splice(si,1); save(); renderGrid(); render(); }
+    if(b.classList.contains("pt-rmsc")){ const si=+b.dataset.s; if(S.scen.length<2||!armar(b,"Excluir?")) return; S.scen.splice(si,1); save(); renderGrid(); render(); }
   });
   $("ptPar").addEventListener("change",e=>{ const p=e.target.dataset.par; if(!p) return; const [a,b,c]=p.split("."), v=parse(e.target.value);
     if(a==="ANOS"){ const raw=e.target.value.trim(); S.par.ANOS[b]=S.par.ANOS[b]||{}; S.par.ANOS[b][c]=raw===""?null:v; save(); renderPar(); renderBase(); render(); return; }
@@ -2440,7 +2445,7 @@ body:not(.tab-trib) #modTrib,body.client #modTrib,body.client #mainTabs{display:
   $("ptAddSc").addEventListener("click",()=>{ const reg=$("ptNovoReg").value, base=S.scen[S.scen.length-1], emp=JSON.parse(JSON.stringify(base?base.emp:[empNova("Empresa A",100)]));
     if(reg!=="MX") emp.forEach(e=>e.reg=reg);
     S.scen.push({nome:`Cenário ${S.scen.length+1}`,emp}); save(); renderGrid(); render(); });
-  $("ptReset").addEventListener("click",()=>{ if(!confirm("Apagar os dados do planejamento tributário?")) return; S=DEF(); save(); perIn(); renderBase(); renderPar(); renderGrid(); render(); });
+  $("ptReset").addEventListener("click",()=>{ if(!armar($("ptReset"),"Clique de novo para apagar tudo")) return; S=DEF(); save(); perIn(); renderBase(); renderPar(); renderGrid(); render(); });
   // abas
   const TK="facilitar-tab";
   function setTab(t){ document.body.classList.toggle("tab-trib",t==="trib"); document.querySelectorAll("#mainTabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t)); try{ localStorage.setItem(TK,t); }catch(e){} window.scrollTo({top:0}); }
