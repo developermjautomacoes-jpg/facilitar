@@ -2212,13 +2212,18 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         out.L.push(["IRPJ",`${parts.length>1?`presunção por atividade (${presTxt("pi")})`:`presunção ${fN(pi)}% (${sg.nome})`} → base ${brl(bI)} × ${fN(P.IRPJ)}%${bI>limAd?` + adicional ${fN(P.ADIC)}% acima de ${limAd===60000?"R$ 60 mil (todo o faturamento em um só trimestre)":lim240()}`:""}`,irpj]);
         out.L.push(["CSLL",`${parts.length>1?`presunção por atividade (${presTxt("pcs")})`:`presunção ${fN(pcs)}%`} → base ${brl(bC)} × ${fN(P.CSLL)}%`,csll]);
         if(exc>0) out.al.push(`receita acima de R$ 5 milhões: acréscimo de 10% na presunção sobre ${brlA(exc)} no ano (IN RFB 2305/2025, art. 14${ctx.ano==="2026"?"; CSLL só a partir de abril/2026":""}).`);
+        { const IC=iniCtx(ctx.ano); if(IC&&exc>0){ const q=Math.ceil(+IC.fat.slice(5,7)/3), excQ=Math.max(R-1250000*q,0);
+            if(excQ>exc+0.5){ const d=excQ-exc, aI=d*pi/100*0.10, aC=d*pcs/100*0.10*f26, vI=aI*(P.IRPJ+P.ADIC)/100, vC=aC*P.CSLL/100; out.lpAd={irpj:vI,csll:vC,q};
+              out.L.push([`Acréscimo no ${q}º trimestre (caixa)`,`limite de R$ 1,25 mi por trimestre${q>1?` × ${q} (sobra dos trimestres sem receita, § 4º)`:""}: acréscimo de 10% sobre ${brl(excQ)} no trimestre, contra ${brl(exc)} no ano → paga ${brl(vI)} de IRPJ e ${brl(vC)} de CSLL a mais no ${q}º trimestre, recuperados no ajuste do 4º trimestre (IN RFB 2.305/2025, art. 15, §§ 2º a 5º; restituição ou compensação com Selic, §§ 7º e 8º)`,null]);
+              out.al.push(`Presumido: com todo o faturamento no ${q}º trimestre, o acréscimo de 10% incide sobre ${brlA(excQ)} no trimestre; ${brlA(vI+vC)} de IRPJ/CSLL pagos a mais voltam no ajuste do 4º trimestre (IN RFB 2.305/2025, art. 15, § 5º, II; ajuste facultativo).`); } } }
         out.custo=e.custoLP;
       } else {
-        const debitos=(out.t.ICMS||0)+(out.t.ISS||0)+(out.t.DIFAL||0)+(out.t.IPI||0)+(out.t.PIS||0)+(out.t.COFINS||0)+(out.t.CBS||0)+(out.t.IBSUF||0)+(out.t.IBSMUN||0)+out.creds;
+        /* CBS e IBS são cobrados por fora (destacados, a empresa é mera depositária): não integram a receita bruta nem são despesa (DL 1.598/1977, art. 12, § 4º) */
+        const debitos=(out.t.ICMS||0)+(out.t.ISS||0)+(out.t.DIFAL||0)+(out.t.IPI||0)+(out.t.PIS||0)+(out.t.COFINS||0)+out.creds-(out.cbsCr||0);
         const lucro=R-debitos-e.custoLR-e.desp-e.folha-e.prolab-encT;
         const irpj=Math.max(lucro,0)*P.IRPJ/100+Math.max(lucro-240000,0)*P.ADIC/100, csll=Math.max(lucro,0)*P.CSLL/100; add("IRPJ",irpj); add("CSLL",csll);
         out.lucro=lucro;
-        out.L.push(["Lucro real estimado",`receita − débitos de tributos − custo da compra (Real) − despesas − folha/pró-labore − encargos`,lucro]);
+        out.L.push(["Lucro real estimado",`receita − ICMS/ISS/PIS/COFINS − custo da compra (Real) − despesas − folha/pró-labore − encargos${ref?" · CBS e IBS fora: cobrados por fora, não integram a receita bruta nem são despesa (DL 1.598/1977, art. 12, § 4º)":""}`,lucro]);
         out.L.push(["IRPJ",`${fN(P.IRPJ)}% do lucro${lucro>240000?` + adicional ${fN(P.ADIC)}% acima de ${lim240()}`:""}`,irpj]);
         out.L.push(["CSLL",`${fN(P.CSLL)}% do lucro`,csll]);
         if(lucro<0) out.al.push("prejuízo fiscal: sem IRPJ/CSLL no ano (compensável nos anos seguintes, até 30% do lucro).");
@@ -2375,7 +2380,8 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     [/^CPRB/,"Lei 12.546/2011, arts. 7º, 7º-A, 8º, 8º-A, 9º e 9º-A (Lei 14.973/2024)"],
     [/^CPP parcial/,"Lei 12.546/2011, art. 9º-A, caput, b, e § 1º (sem 13º) · Lei 8.212/1991, art. 22, I e III"],
     [/^RAT \(Anexo IV\)|^CPP \+ RAT fora do DAS/,"LC 123/2006, art. 18, § 5º-C, e art. 13, VI · Lei 8.212/1991, art. 22, I a III"],
-    [/^Lucro real estimado/,"Dec. 9.580/2018 (RIR), art. 258 · Lei 9.430/1996, art. 2º (estimativa mensal)"],
+    [/^Lucro real estimado/,"Dec. 9.580/2018 (RIR), art. 258 · Lei 9.430/1996, art. 2º (estimativa mensal) · DL 1.598/1977, art. 12, § 4º (CBS e IBS cobrados por fora não integram a receita bruta)"],
+    [/^Acréscimo no/,"IN RFB 2.305/2025, art. 15, §§ 2º a 5º (limite trimestral de R$ 1,25 mi e ajuste do 4º trimestre), 7º e 8º (restituição ou compensação)"],
     [/^IRPJ/,"Lei 9.249/1995, arts. 3º (15% + adicional de 10%) e 15 (presunção; § 2º: atividades diversificadas, percentual de cada atividade) · Lei 9.430/1996, art. 25 · IN RFB 2.305/2025 (acréscimo acima de R$ 5 mi)"],
     [/^CSLL/,"Lei 7.689/1988, art. 3º (9%) · Lei 9.249/1995, art. 20 (presunção) · IN RFB 2.305/2025"],
     [/^Encargos da folha/,"Lei 8.212/1991, art. 22, I a III (CPP 20% e RAT) · Terceiros: Lei 9.424/1996, art. 15 (salário-educação) e contribuições ao Sistema S · FGTS: Lei 8.036/1990, art. 15"]];
@@ -2489,7 +2495,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         li.push(`Pontos de atenção do cenário recomendado: ${rg.map(k=>nt[k]).join("; ")}.`); }
     }
     R.forEach(r=>r.al.forEach(a=>al.push(`${esc(r.sc.nome)} · ${esc(a)}`)));
-    al.push(`Premissas: período de ${P.txt} (${P.meses}), cada mês com as regras do seu ano; valores ${mens()?"informados por mês, repetidos em cada mês do período (RBT12 = receita do mês × 12)":"informados por ano, rateados por mês (RBT12 = receita anual)"}; a operação é dividida entre as empresas pela participação de cada uma${ref?`; CBS com referência de ${fN(S.par.RT.CBS)}% (TCU, 28/10/2026, pendente de confirmação do Senado até 15/12/2026) e crédito das compras; IBS conforme o ano da transição`:""}${tem2026(P)?"; CBS/IBS de teste de 2026 não entram (compensáveis)":""}; sem distribuição de lucros nem ICMS-ST de entrada; desoneração da folha conforme Lei 12.546/2011, art. 9º-A (2027: 40% da CPRB + 75% da CPP; extinta em 2028)${ref?"; o Simples híbrido não considera o ganho comercial de transferir crédito ao cliente contribuinte":""}.`);
+    al.push(`Premissas: período de ${P.txt} (${P.meses}), cada mês com as regras do seu ano; valores ${mens()?"informados por mês, repetidos em cada mês do período (RBT12 = receita do mês × 12)":"informados por ano, rateados por mês (RBT12 = receita anual)"}; a operação é dividida entre as empresas pela participação de cada uma${ref?`; CBS com referência de ${fN(S.par.RT.CBS)}% (TCU, 28/10/2026, pendente de confirmação do Senado até 15/12/2026) e crédito das compras; IBS conforme o ano da transição`:""}${tem2026(P)?"; CBS/IBS de teste de 2026 não entram (compensáveis)":""}; sem distribuição de lucros (lucros pagos à mesma pessoa física acima de R$ 50 mil no mês têm IRRF de 10% sobre o total do mês: Lei 9.250/1995, art. 6º-A, incluído pela Lei 15.270/2025) nem ICMS-ST de entrada; desoneração da folha conforme Lei 12.546/2011, art. 9º-A (2027: 40% da CPRB + 75% da CPP; extinta em 2028)${ref?"; o Simples híbrido não considera o ganho comercial de transferir crédito ao cliente contribuinte":""}.`);
     const legs=new Map(); R.forEach(r=>r.res.forEach(q=>q.mem.forEach(m=>m.rows.forEach(([a,,,lg])=>{ if(!lg) return; const nm=a.replace(/ \(.*$/,"").replace(/ ·.*$/,"").replace(/^CBS por fora$/,"CBS").replace(/^Anexo .*/,"Simples Nacional (Anexo)"); if(!legs.has(lg)) legs.set(lg,new Set()); legs.get(lg).add(nm); }))));
     $("ptRel").innerHTML=`<h3>Relatório analítico</h3><ul class="pt-rl">${li.map(x=>`<li>${x}</li>`).join("")}${al.map(x=>`<li class="${/não pode|não é permitido|prejuízo|somam/.test(x)?"al":""}">${x}</li>`).join("")}</ul>
       ${legs.size?`<div class="pt-leg"><h4>Base legal dos cálculos</h4><ul>${[...legs].map(([lg,nms])=>`<li><b>${esc([...nms].join(", "))}:</b> ${esc(lg)}</li>`).join("")}</ul></div>`:""}`;
