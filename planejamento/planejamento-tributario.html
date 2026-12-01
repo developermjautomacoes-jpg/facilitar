@@ -2499,9 +2499,15 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       m.rows.forEach(([a,b,v])=>body.push([tx(a),tx(b),tx(v)])); body.push([{content:"Total de tributos e encargos",styles:{fontStyle:"bold"}},"",{content:tx(m.total),styles:{fontStyle:"bold"}}]); })));
     doc.autoTable({startY:y,margin:{left:M,right:M},body,theme:"plain",styles:{font:"helvetica",fontSize:8,cellPadding:1.4,lineColor:[214,224,235],lineWidth:{bottom:.15}},columnStyles:{0:{cellWidth:60},2:{halign:"right",cellWidth:34}}});
     const n=doc.getNumberOfPages(); for(let p=1;p<=n;p++){ doc.setPage(p); doc.setFontSize(7.5); doc.setTextColor(...MUT); doc.text(tx("Facilitar Serviços Contábeis · (27) 99913-8502 · Simulação gerencial: não substitui a apuração oficial."),M,203); doc.text(`${p}/${n}`,W-M,203,{align:"right"}); }
-    const blob=doc.output("blob"), a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`planejamento-tributario-${LASTP.a}-a-${LASTP.b}.pdf`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+    const blob=doc.output("blob"), nome=`planejamento-tributario-${LASTP.a}-a-${LASTP.b}.pdf`;
+    /* dentro do artefato, o download direto é bloqueado: usa o salvamento da página quando existir */
+    try{ const dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
+      if(dl){ await dl.save({filename:nome,data:blob}); return "ok"; } }catch(e){ if(e&&/declin|cancel|reject|dismiss/i.test(String(e.code||e.message))) return "cancelado"; }
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); return "ok";
   }
-  $("ptPdf").addEventListener("click",async()=>{ const b=$("ptPdf"); b.disabled=true; b.textContent="Gerando…"; try{ await pdf(); }catch(e){ alert(e.message||"Não foi possível gerar o PDF"); } finally{ b.disabled=false; b.textContent="Gerar PDF"; } });
+  $("ptPdf").addEventListener("click",async()=>{ const b=$("ptPdf"); b.disabled=true; b.textContent="Gerando…"; let msg="";
+    try{ const r=await pdf(); msg=r==="cancelado"?"Download cancelado.":"PDF gerado."; }catch(e){ msg="Não foi possível gerar o PDF: "+(e&&e.message||"erro desconhecido"); }
+    finally{ b.disabled=false; b.textContent="Gerar PDF"; let st=$("ptPdfMsg"); if(!st){ st=document.createElement("span"); st.id="ptPdfMsg"; st.className="hint"; st.setAttribute("role","status"); b.parentNode.appendChild(st); } st.textContent=msg; clearTimeout(st._t); st._t=setTimeout(()=>st.textContent="",6000); } });
   new MutationObserver(()=>{ if(document.body.classList.contains("client")&&document.body.classList.contains("tab-trib")) document.body.classList.remove("tab-trib"); }).observe(document.body,{attributes:true,attributeFilter:["class"]});
   if(document.body.classList.contains("client")) document.body.classList.remove("tab-trib");
   renderBase(); renderPar(); renderGrid(); render();
