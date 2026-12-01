@@ -2009,12 +2009,15 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   // retenções na nota: padrão 100% nas obras e na administração de obra (tomador pessoa jurídica)
   const retPad=s=>/^constr_|^adm_obra$/.test(s)?100:0;
   const retV=(v,s)=>v!=null&&v!==""?clampP(v):retPad(s);
+  const retAlV=(...v)=>{ for(const a of v) if(a!=null&&a!==""&&isFinite(+a)&&+a>0) return +a; return null; };
+  const RET_AL=[["","Automática · 11% (3,5% na CPRB)"],["11","11% · regra geral (Lei 8.212, art. 31)"],["3.5","3,5% · empresa na CPRB (Lei 12.546, art. 7º, § 6º)"]];
+  const retAlSel=(v,attr)=>`<div class="field wide"><label>Alíquota do INSS retido</label><select class="sel" ${attr}>${RET_AL.map(([o,t])=>`<option value="${o}"${String(v==null?"":v)===o?" selected":""}>${t}</option>`).join("")}</select></div>`;
   function ativsDe(e){ const A=segAtv(e);
-    if(!A) return [{seg:e.seg,f:1,anexo:e.anexo||"auto",iss:null,red:redOf(e),cprb:true,nome:(SEG[e.seg]||{}).nome||"",unica:true,retInss:retV(e.retInss,e.seg),retIss:retV(e.retIss,e.seg)}];
+    if(!A) return [{seg:e.seg,f:1,anexo:e.anexo||"auto",iss:null,red:redOf(e),cprb:true,nome:(SEG[e.seg]||{}).nome||"",unica:true,retInss:retV(e.retInss,e.seg),retIss:retV(e.retIss,e.seg),retAl:retAlV(e.retAl)}];
     const tot=A.reduce((a,x)=>a+clampP(x.p),0);
     return A.map(x=>{ const seg=SEG[x.seg]?x.seg:e.seg, sg=SEG[seg]||SEG.comercio;
       return {seg,f:tot>0?clampP(x.p)/tot:1/A.length,anexo:x.anexo||"auto",iss:x.iss!=null&&x.iss!==""?+x.iss:null,
-        red:x.red!=null&&x.red!==""?clampP(x.red):(sg.red||0),cprb:x.cprb!=null?!!x.cprb:cprbPad(seg),nome:sg.nome,retInss:retV(x.retInss,seg),retIss:retV(x.retIss,seg)}; }); }
+        red:x.red!=null&&x.red!==""?clampP(x.red):(sg.red||0),cprb:x.cprb!=null?!!x.cprb:cprbPad(seg),nome:sg.nome,retInss:retV(x.retInss,seg),retIss:retV(x.retIss,seg),retAl:retAlV(x.retAl,e.retAl)}; }); }
   // parte da empresa referente a uma atividade (o crédito de ICMS fica com as atividades sujeitas ao ICMS)
   const subAtv=(e,a,parts)=>{ const ic=s=>((SEG[s]||SEG.comercio).imp||"ICMS")==="ICMS", fi=parts.filter(x=>ic(x.seg)).reduce((t,x)=>t+x.f,0);
     return {...e,rec:e.rec*a.f,seg:a.seg,anexo:a.anexo,redRT:a.red,credIcms:ic(a.seg)&&fi>0?e.credIcms*a.f/fi:0}; };
@@ -2039,7 +2042,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   const BV=()=>{ const o={...S.base}; Object.keys(o).forEach(k=>{ if(k!=="seg"&&!vis(k)) o[k]=0; }); return o; };
   const TEM={tFolha:["folha"],tProlab:["prolab"],tCompra:["compras","credIcms","credPis","credCof","cbsCred","ibsCred","custoLR","custoLP","custoSN"],tDesp:["desp","aluguel","alugCbs","alugIbs"]};
   const tem=(e,k)=>e[k]!==false;
-  function empDados(e,i,arr){ arr=arr||[e]; const B=BV(), D=derivados(B), f=(e.part||0)/100, o={nome:e.nome,reg:e.reg,redRT:e.redRT,ativ:e.ativ,rbtAnt:(S.ini.rbtAnt||0)*f,retInss:e.retInss,retIss:e.retIss,deson:e.deson,cprb:e.cprb,exp:e.exp,seg:e.seg||B.seg,anexo:e.anexo,inc:e.inc,socio:e.socio,modo:e.modo,part:e.part,pInter:B.pInter,pNC:B.pNC,st:B.st,mono:B.mono};
+  function empDados(e,i,arr){ arr=arr||[e]; const B=BV(), D=derivados(B), f=(e.part||0)/100, o={nome:e.nome,reg:e.reg,redRT:e.redRT,ativ:e.ativ,rbtAnt:(S.ini.rbtAnt||0)*f,retInss:e.retInss,retIss:e.retIss,retAl:e.retAl,deson:e.deson,cprb:e.cprb,exp:e.exp,seg:e.seg||B.seg,anexo:e.anexo,inc:e.inc,socio:e.socio,modo:e.modo,part:e.part,pInter:B.pInter,pNC:B.pNC,st:B.st,mono:B.mono};
     o.rec=B.rec*f*MF(); o.issFix=(B.issFix||0)*MF(); /* ISS fixo: valor de cada empresa, não é rateado */
     Object.entries(TEM).forEach(([flag,keys])=>{ const soma=arr.filter(x=>tem(x,flag)).reduce((a,x)=>a+(x.part||0),0), fi=tem(e,flag)&&soma>0?(e.part||0)/soma:0; o[flag]=tem(e,flag);
       keys.forEach(k=>o[k]=(k in D?D[k]:B[k])*fi*MF()); });
@@ -2225,13 +2228,13 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       out.L.push(["Encargos da folha",`${ds?"CPRB + CPP parcial":`CPP ${fN(P.CPP)}% (folha + pró-labore)`} · RAT ${fN(P.RAT)}% · Terceiros ${fN(P.TERC)}% · FGTS ${fN(P.FGTS)}%`,encT]);
     }
     // retenções na nota (caixa: antecipação, não somam no total)
-    { const RT0=S.par.RET; let inss=0, iss=0; const txt=[];
+    { const RT0=S.par.RET; let inss=0, iss=0; const txt=[], als=new Set();
       parts.forEach((p,pi)=>{ const Rp=R*p.f, sg=SEG[p.seg]||SEG.comercio, prev=reg!=="SN"||p.an==="IV";
-        const des=!!desonInfo(e,reg,reg==="SN"?"IV":undefined)&&(parts.length>1?p.cprb:true), al=des?RT0.INSS_CPRB:RT0.INSS;
-        const vI=prev?Rp*p.retInss/100*al/100:0, vS=sg.imp==="ISS"?(issArr[pi]||0)*p.retIss/100:0; inss+=vI; iss+=vS;
+        const des=!!desonInfo(e,reg,reg==="SN"?"IV":undefined)&&(parts.length>1?p.cprb:true), al=p.retAl!=null?p.retAl:(des?RT0.INSS_CPRB:RT0.INSS);
+        if(prev&&p.retInss>0) als.add(al); const vI=prev?Rp*p.retInss/100*al/100:0, vS=sg.imp==="ISS"?(issArr[pi]||0)*p.retIss/100:0; inss+=vI; iss+=vS;
         if(vI||vS) txt.push(`${parts.length>1?p.nome+": ":""}${vI?`INSS ${fN(al,1)}% sobre ${fN(p.retInss,0)}% da nota = ${brl(vI)}`:""}${vI&&vS?"; ":""}${vS?`ISS retido ${brl(vS)}`:""}`); });
       const dev=(encRet.CPP||0)+(encRet.RAT||0)+(encRet.CPRB||0), saldo=Math.max(inss-dev,0);
-      out.ret={inss,iss,dev,saldo};
+      out.ret={inss,iss,dev,saldo,al:[...als]};
       if(inss||iss){ out.L.push(["Retenções na nota (caixa, não somam no total)",`${txt.join(" · ")}${inss?` · contribuição previdenciária a compensar ${brl(dev)}${saldo>0?` → saldo de ${brl(saldo)} a recuperar (PER/DCOMP)`:""}`:""}`,null]);
         if(saldo>0) out.al.push(`o INSS retido nas notas (${brlA(saldo)} acima do devido no ano) fica como crédito a restituir ou compensar: efeito no caixa, não no custo.`); } }
     out.total=Object.values(out.t).reduce((x,y)=>x+y,0);
@@ -2286,6 +2289,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         ${reg!=="SN"&&sg.imp==="ISS"?`<div class="field"><label>Alíquota do ISS</label><div class="ctl"><span>%</span><input data-ak="iss" inputmode="decimal" placeholder="${fN(S.par[reg].ISS)}" value="${x.iss!=null&&x.iss!==""?fN(+x.iss):""}"></div></div>`:""}
         ${mostraRed?`<div class="field wide"><label>Redução da CBS/IBS</label><select class="sel" data-ak="red">${RED_ATV.map(([v,t])=>`<option value="${v}"${red===v?" selected":""}>${t}</option>`).join("")}</select></div>`:""}
         ${reg!=="SN"||(x.anexo&&x.anexo!=="auto"?x.anexo:sg.anexo)==="IV"?`<div class="field"><label>INSS retido sobre</label><div class="ctl"><span>% nota</span><input data-ak="retInss" inputmode="decimal" placeholder="${fN(retPad(seg),0)}" value="${x.retInss!=null&&x.retInss!==""?fN(+x.retInss):""}"></div></div>`:""}
+        ${reg!=="SN"||(x.anexo&&x.anexo!=="auto"?x.anexo:sg.anexo)==="IV"?retAlSel(x.retAl,'data-ak="retAl"'):""}
         ${sg.imp==="ISS"?`<div class="field"><label>ISS retido pelo tomador</label><div class="ctl"><span>% rec.</span><input data-ak="retIss" inputmode="decimal" placeholder="${fN(retPad(seg),0)}" value="${x.retIss!=null&&x.retIss!==""?fN(+x.retIss):""}"></div></div>`:""}
         ${e.deson?`<label class="chk"><input type="checkbox" data-ak="cprb"${(x.cprb!=null?x.cprb:cprbPad(seg))?" checked":""}><span>Receita desonerada (CPRB)</span></label>`:""}
         ${A.length>1?`<button type="button" class="rm pt-atv-rm" title="Excluir atividade" aria-label="Excluir atividade ${ai+1}">×</button>`:""}</div>`; }).join("")}
@@ -2303,7 +2307,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         ${reg==="SN"&&!A?`<div class="field wide"><label>Anexo do Simples</label><select class="sel" data-k="anexo">${anx}</select></div>`:""}
         ${reg==="SN"?`<div class="field wide"><label>CBS/IBS a partir de 2027</label><div class="pt-modo"><label><input type="radio" name="modo-${si}-${ei}" data-k="modo" value="puro"${e.modo!=="hibrido"?" checked":""}><span>Simples puro (por dentro)</span></label><label><input type="radio" name="modo-${si}-${ei}" data-k="modo" value="hibrido"${e.modo==="hibrido"?" checked":""}><span>Híbrido (CBS/IBS por fora)</span></label></div></div>`:""}
       </div>
-      ${A?"":`<div class="pt-f">${reg!=="SN"||temIV?`<div class="field"><label>INSS retido sobre</label><div class="ctl"><span>% nota</span><input data-k="retInss" inputmode="decimal" placeholder="${fN(retPad(e.seg||S.base.seg),0)}" value="${e.retInss!=null&&e.retInss!==""?fN(+e.retInss):""}"></div></div>`:""}${servico?`<div class="field"><label>ISS retido pelo tomador</label><div class="ctl"><span>% rec.</span><input data-k="retIss" inputmode="decimal" placeholder="${fN(retPad(e.seg||S.base.seg),0)}" value="${e.retIss!=null&&e.retIss!==""?fN(+e.retIss):""}"></div></div>`:""}</div>`}
+      ${A?"":`<div class="pt-f">${reg!=="SN"||temIV?`<div class="field"><label>INSS retido sobre</label><div class="ctl"><span>% nota</span><input data-k="retInss" inputmode="decimal" placeholder="${fN(retPad(e.seg||S.base.seg),0)}" value="${e.retInss!=null&&e.retInss!==""?fN(+e.retInss):""}"></div></div>${retAlSel(e.retAl,'data-k="retAl"')}`:""}${servico?`<div class="field"><label>ISS retido pelo tomador</label><div class="ctl"><span>% rec.</span><input data-k="retIss" inputmode="decimal" placeholder="${fN(retPad(e.seg||S.base.seg),0)}" value="${e.retIss!=null&&e.retIss!==""?fN(+e.retIss):""}"></div></div>`:""}</div>`}
       ${atvHTML(e,reg)}
       ${!A&&(reg!=="SN"||e.modo==="hibrido")?`<div class="pt-f"><div class="field wide"><label>Redução da CBS/IBS (regime diferenciado)</label><select class="sel" data-k="redRT">${[[0,"Nenhuma · alíquota padrão"],[30,"30% · profissões regulamentadas (art. 127)"],[40,"40% · bares, restaurantes, hotelaria, transporte coletivo"],[50,"50% · construção civil e administração/intermediação de imóveis (art. 261)"],[60,"60% · saúde, educação e demais do art. 128"],[70,"70% · locação de imóveis (art. 261)"],[100,"Alíquota zero"]].map(([v,t])=>`<option value="${v}"${redOf(e.seg?e:{...e,seg:S.base.seg})===v?" selected":""}>${t}</option>`).join("")}</select>${redOf(e.seg?e:{...e,seg:S.base.seg})===30?`<span class="hint">Art. 127, § 1º, II: sócios habilitados no conselho, sem sócio PJ, sem participação em outra PJ, sem atividade diversa e serviços prestados pelos sócios.</span>`:""}</div></div>`:""}
       <div class="pt-tem"><span>Esta empresa tem:</span>
@@ -2390,7 +2394,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         Object.entries(r.t).forEach(([k,v])=>o.t[k]=(o.t[k]||0)+v*f); o.total+=r.total*f; o.resultado+=r.resultado*f; o.R+=r.R*f;
         r.al.forEach(a=>{ const tx=P.anos.length>1&&/CBS|desoneração|2026|2028/.test(a)?`${Y.ano}: ${a}`:a; if(!o.al.includes(tx)) o.al.push(tx); }); o.inviavel=o.inviavel||r.inviavel;
         r.res.forEach((x,ei)=>{ const q=o.res[ei]||(o.res[ei]={e:x.e,reg:x.reg,total:0,rec:0,folha:0,compras:0,desp:0,last:null,mem:[]});
-          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=x.e.folha*f; const rt=x.ret||{}; q.ri=(q.ri||0)+(rt.inss||0)*f; q.rs=(q.rs||0)+(rt.iss||0)*f; q.rd=(q.rd||0)+(rt.dev||0)*f; q.rsal=(q.rsal||0)+(rt.saldo||0)*f; q.prolab=(q.prolab||0)+x.e.prolab*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
+          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=x.e.folha*f; const rt=x.ret||{}; q.ri=(q.ri||0)+(rt.inss||0)*f; q.rs=(q.rs||0)+(rt.iss||0)*f; q.rd=(q.rd||0)+(rt.dev||0)*f; q.rsal=(q.rsal||0)+(rt.saldo||0)*f; if(rt.al&&rt.al.length) q.ral=[...new Set([...(q.ral||[]),...rt.al])]; q.prolab=(q.prolab||0)+x.e.prolab*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
       return o; });
     return {P,R,porAno,ano0}; }
   function render(){
@@ -2434,15 +2438,16 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       </tbody></table></div>` : `<h3>CBS · referência de ${fN(RT.CBS)}% (TCU, 28/10/2026)</h3><p>Preencha a receita para ver a CBS de cada cenário.</p>`; }
     { const IC=P.ini?iniCtx(P.anos[0].ano):null, lin=[];
       R.forEach(r=>r.res.forEach(q=>{ const x=q.last; if(x&&x.reg==="SN"&&x.dasT) lin.push({r,q,x}); }));
+      const alT=q=>(q.ral||[]).map(a=>fN(a,1)+"%").join(" e "), temR=lin.some(o=>(o.q.ri||0)>0.004);
       const col=[["IRPJ","IRPJ"],["CSLL","CSLL"],["CPP","CPP"],["CBS","CBS"],["IBS","IBS"],["ISS","ISS"],["ICMS","ICMS"],["IPI","IPI"],["PIS","PIS"],["COFINS","COFINS"]].filter(([k])=>lin.some(o=>(o.x.dasT[k]||0)>0.004));
       $("ptDas").innerHTML=IC&&lin.length?`<h3>DAS da competência ${IC.fat.slice(5,7)}/${IC.fat.slice(0,4)} · ${IC.mes}º mês de atividade</h3><p>Abertura em ${IC.abert.slice(5,7)}/${IC.abert.slice(0,4)}. Valor do DAS e partilha por tributo de cada empresa do Simples, com a regra de início de atividade${IC.r190?" de 2027 (Res. CGSN 190/2026)":""} e a tabela ${+IC.fat.slice(0,4)<=2028&&+IC.fat.slice(0,4)>=2027?"2027-2028 da LC 214/2025, com CBS e IBS":"vigente"}.</p>
-      <div class="pt-tab"><table><thead><tr><th>Cenário · empresa</th><th>Receita</th><th>Anexo · faixa</th><th>Alíq. efetiva</th>${col.map(([,l])=>`<th>${l}</th>`).join("")}<th>Valor do DAS</th></tr></thead><tbody>
-      ${lin.map(({r,q,x})=>{ const tot=Object.values(x.dasT).reduce((a,b)=>a+b,0); return `<tr><td>${esc(r.sc.nome)} · ${esc(q.e.nome)}</td><td>${brlA(x.e.rec)}</td><td>${(x.anexos||[x.anexo]).join(" + ")}${x.r!=null?` (r ${fN(x.r,2)})`:""}</td><td>${pc(x.e.rec>0?tot/x.e.rec:0,4)}</td>${col.map(([k])=>`<td>${x.dasT[k]?brlA(x.dasT[k]):"–"}</td>`).join("")}<td><b>${brlA(tot)}</b></td></tr>`; }).join("")}
-      </tbody></table></div>`:""; }
+      <div class="pt-tab"><table><thead><tr><th>Cenário · empresa</th><th>Receita</th><th>Anexo · faixa</th><th>Alíq. efetiva</th><th>Valor do DAS</th>${temR?"<th>INSS retido na nota</th><th>DAS + INSS retido</th>":""}${col.map(([,l])=>`<th>${l}</th>`).join("")}</tr></thead><tbody>
+      ${lin.map(({r,q,x})=>{ const tot=Object.values(x.dasT).reduce((a,b)=>a+b,0); return `<tr><td>${esc(r.sc.nome)} · ${esc(q.e.nome)}</td><td>${brlA(x.e.rec)}</td><td>${(x.anexos||[x.anexo]).join(" + ")}${x.r!=null?` (r ${fN(x.r,2)})`:""}</td><td>${pc(x.e.rec>0?tot/x.e.rec:0,4)}</td><td><b>${brlA(tot)}</b></td>${temR?`<td>${q.ri>0.004?`${brlA(q.ri)} (${alT(q)})`:"–"}</td><td><b>${brlA(tot+(q.ri||0))}</b></td>`:""}${col.map(([k])=>`<td>${x.dasT[k]?brlA(x.dasT[k]):"–"}</td>`).join("")}</tr>`; }).join("")}
+      </tbody></table></div>${temR?`<p>INSS retido pelo tomador nas notas da competência, além do DAS: no Anexo IV a contribuição previdenciária fica fora do DAS (LC 123, art. 18, § 5º-C). A retenção abate a CPP e o RAT devidos na DCTFWeb e o excedente volta por PER/DCOMP (Lei 8.212/1991, art. 31; Lei 12.546/2011, art. 7º, § 6º; IN RFB 2.110/2022).</p>`:""}`:""; }
     { const lin=[]; R.forEach(r=>r.res.forEach(q=>{ if((q.ri||0)+(q.rs||0)>0.004) lin.push({r,q}); }));
-      $("ptRet").innerHTML=lin.length?`<h3>Retenções na nota · ${P.txt}</h3><p>Valores retidos pelo tomador (INSS de 11%, ou 3,5% na CPRB, sobre a parte da nota informada; ISS pela alíquota da empresa). São antecipações: não somam no total de tributos, mas o INSS retido acima da contribuição devida fica parado até a restituição ou compensação.</p>
+      $("ptRet").innerHTML=lin.length?`<h3>Retenções na nota · ${P.txt}</h3><p>Valores retidos pelo tomador (INSS pela alíquota escolhida em cada empresa: 11%, ou 3,5% na CPRB, sobre a parte da nota informada; ISS pela alíquota da empresa). São antecipações: não somam no total de tributos, mas o INSS retido acima da contribuição devida fica parado até a restituição ou compensação.</p>
       <div class="pt-tab"><table><thead><tr><th>Cenário · empresa</th><th>INSS retido</th><th>Contribuição previdenciária a compensar</th><th>Saldo a recuperar</th><th>ISS retido</th></tr></thead><tbody>
-      ${lin.map(({r,q})=>`<tr><td>${esc(r.sc.nome)} · ${esc(q.e.nome)}</td><td>${brlA(q.ri||0)}</td><td>${brlA(q.rd||0)}</td><td>${q.rsal>0.004?brlA(q.rsal):"–"}</td><td>${q.rs>0.004?brlA(q.rs):"–"}</td></tr>`).join("")}
+      ${lin.map(({r,q})=>`<tr><td>${esc(r.sc.nome)} · ${esc(q.e.nome)}</td><td>${brlA(q.ri||0)}${q.ral&&q.ral.length?` (${q.ral.map(a=>fN(a,1)+"%").join(" e ")})`:""}</td><td>${brlA(q.rd||0)}</td><td>${q.rsal>0.004?brlA(q.rsal):"–"}</td><td>${q.rs>0.004?brlA(q.rs):"–"}</td></tr>`).join("")}
       </tbody></table></div>`:""; }
     const usados=ROWS.filter(([k])=>R.some(r=>r.t[k]>0.004));
     $("ptTab").innerHTML=`<table><thead><tr><th>Tributos e encargos · ${P.txt} (${P.meses})</th>${R.map(r=>`<th>${pos(r)}${esc(r.sc.nome)}</th>`).join("")}</tr></thead><tbody>
@@ -2523,11 +2528,11 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     if(el.dataset.ak&&segAtv(e)){ const x=e.ativ[+el.closest(".pt-atv-r").dataset.a], ak=el.dataset.ak; if(!x) return;
       if(el.type==="checkbox") x[ak]=el.checked;
       else if(ak==="seg"){ x.seg=el.value; delete x.red; delete x.cprb; if(x.anexo==="r"&&(SEG[x.seg]||{}).anexo!=="r") x.anexo="auto"; }
-      else if(ak==="red") x.red=+el.value; else if(ak==="anexo") x.anexo=el.value;
+      else if(ak==="red") x.red=+el.value; else if(ak==="anexo") x.anexo=el.value; else if(ak==="retAl") x.retAl=el.value===""?null:+el.value;
       else { const raw=el.value.trim(); x[ak]=(ak==="iss"||ak==="retInss"||ak==="retIss")&&raw===""?null:parse(raw); }
       save(); return "ak:"+ak; }
     if(!k) return;
-    if(el.type==="checkbox") e[k]=el.checked; else if(el.type==="radio"){ if(el.checked) e[k]=el.value; } else if(el.tagName==="SELECT"||k==="nome") e[k]=el.value; else if((k==="retInss"||k==="retIss")&&!el.value.trim()) e[k]=null; else e[k]=parse(el.value);
+    if(el.type==="checkbox") e[k]=el.checked; else if(el.type==="radio"){ if(el.checked) e[k]=el.value; } else if(k==="retAl") e[k]=el.value===""?null:+el.value; else if(el.tagName==="SELECT"||k==="nome") e[k]=el.value; else if((k==="retInss"||k==="retIss")&&!el.value.trim()) e[k]=null; else e[k]=parse(el.value);
     save(); return k; };
   grid.addEventListener("input",e=>{ if(e.target.matches("input[type=text],input:not([type])")){ const k=upd(e.target);
     if(k==="ak:p"){ const emp=e.target.closest(".pt-emp"), em=S.scen[+emp.dataset.s].emp[+emp.dataset.e], tot=(em.ativ||[]).reduce((a,x)=>a+clampP(x.p),0), sm=emp.querySelector("[data-atvsum]"); if(sm){ sm.textContent=`Atividades somam ${fN(tot)}%`; sm.className="pt-sum"+(Math.abs(tot-100)>0.01?" bad":""); } }
@@ -2586,7 +2591,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(...NAVY); doc.text(tx($("ptDas").querySelector("h3").textContent),M,y); y+=2;
       doc.autoTable({html:tb,startY:y,margin:{left:M,right:M},styles:{font:"helvetica",fontSize:8,cellPadding:1.5,halign:"right"},headStyles:{fillColor:NAVY,textColor:255},columnStyles:{0:{halign:"left",fontStyle:"bold"}},didParseCell:c=>{ c.cell.text=c.cell.text.map(tx); }});
       y=doc.lastAutoTable.finalY+3; doc.setFont("helvetica","normal"); doc.setFontSize(7.6); doc.setTextColor(...MUT);
-      doc.splitTextToSize(tx($("ptDas").querySelector("p").textContent),W-2*M).forEach(t=>{ doc.text(t,M,y); y+=3.4; }); y+=4; doc.setTextColor(40,40,40); } }
+      doc.splitTextToSize(tx([...$("ptDas").querySelectorAll("p")].map(p=>p.textContent).join(" ")),W-2*M).forEach(t=>{ doc.text(t,M,y); y+=3.4; }); y+=4; doc.setTextColor(40,40,40); } }
     { const tb=$("ptRet").querySelector("table"); if(tb){ if(y>160){ doc.addPage(); y=16; }
       doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(...NAVY); doc.text(tx(`Retenções na nota (caixa) · ${LASTP.txt}`),M,y); y+=2;
       doc.autoTable({html:tb,startY:y,margin:{left:M,right:M},styles:{font:"helvetica",fontSize:8.5,cellPadding:1.6,halign:"right"},headStyles:{fillColor:[138,100,18],textColor:255},columnStyles:{0:{halign:"left",fontStyle:"bold"}},
