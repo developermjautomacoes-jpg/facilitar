@@ -1951,7 +1951,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   if(!S.v3){ S.ano="2027"; S.v3=1; } /* planejamento passa a abrir em 2027 (sem PIS/COFINS) */
   if(!S.pIni){ S.pIni=`${S.ano||"2027"}-01`; S.pFim=`${S.ano||"2027"}-12`; }
   S.ano=S.pIni.slice(0,4);
-  S.scen.forEach(sc=>{ sc.emp.forEach(e=>{ if(!e.reg) e.reg=sc.reg||"SN"; }); delete sc.reg; });
+  S.scen.forEach(sc=>{ sc.emp.forEach(e=>{ if(!e.reg) e.reg=sc.reg||"SN"; if(e.tFolha===false&&e.tProlab===undefined) e.tProlab=false; }); delete sc.reg; });
   S.base=Object.assign({...BASE_DEF},S.base); S.par=Object.assign(JSON.parse(JSON.stringify(PAR_DEF)),S.par||{});
   ["LR","LP","SN","RT"].forEach(k=>S.par[k]=Object.assign({},PAR_DEF[k],S.par[k]||{})); S.par.PRES=Object.assign({},PAR_DEF.PRES,S.par.PRES||{}); S.par.ANOS=S.par.ANOS||{};
   const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
@@ -2008,7 +2008,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   const segsUso=()=>{ const u=new Set([S.base.seg]); S.scen.forEach(sc=>sc.emp.forEach(e=>{ const A=segAtv(e); if(A) A.forEach(x=>u.add(SEG[x.seg]?x.seg:(e.seg||S.base.seg))); else u.add(e.seg||S.base.seg); })); return [...u]; };
   const vis=k=>{ const us=segsUso(); return (k!=="issFix"||us.some(x=>(SEG[x]||{}).issFixo))&&!us.every(x=>ocultaDe(x).includes(k))&&!(reforma()&&(k==="credPis"||k==="credCof"||k==="mono")); };
   const BV=()=>{ const o={...S.base}; Object.keys(o).forEach(k=>{ if(k!=="seg"&&!vis(k)) o[k]=0; }); return o; };
-  const TEM={tFolha:["folha","prolab"],tCompra:["compras","credIcms","credPis","credCof","cbsCred","ibsCred","custoLR","custoLP","custoSN"],tDesp:["desp","aluguel","alugCbs","alugIbs"]};
+  const TEM={tFolha:["folha"],tProlab:["prolab"],tCompra:["compras","credIcms","credPis","credCof","cbsCred","ibsCred","custoLR","custoLP","custoSN"],tDesp:["desp","aluguel","alugCbs","alugIbs"]};
   const tem=(e,k)=>e[k]!==false;
   function empDados(e,i,arr){ arr=arr||[e]; const B=BV(), D=derivados(B), f=(e.part||0)/100, o={nome:e.nome,reg:e.reg,redRT:e.redRT,ativ:e.ativ,deson:e.deson,cprb:e.cprb,exp:e.exp,seg:e.seg||B.seg,anexo:e.anexo,inc:e.inc,socio:e.socio,modo:e.modo,part:e.part,pInter:B.pInter,pNC:B.pNC,st:B.st,mono:B.mono};
     o.rec=B.rec*f*MF(); o.issFix=(B.issFix||0)*MF(); /* ISS fixo: valor de cada empresa, não é rateado */
@@ -2183,7 +2183,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     const total=res.reduce((a,r)=>a+r.total,0), resultado=res.reduce((a,r)=>a+r.resultado,0), al=[], soma=sc.emp.reduce((a,e)=>a+(e.part||0),0);
     let inviavel=false;
     if(Math.abs(soma-100)>0.01) al.push(`as participações somam ${fN(soma)}%: ajuste para 100% para distribuir toda a operação.`);
-    [["tFolha","folha",S.base.folha+S.base.prolab],["tCompra","compras",S.base.compras],["tDesp","despesas",S.base.desp]].forEach(([fl,nm,v])=>{ if(v>0&&!sc.emp.some(e=>tem(e,fl))) al.push(`nenhuma empresa está marcada com ${nm}: esse valor ficou fora do cenário.`); });
+    [["tFolha","folha",S.base.folha],["tProlab","pró-labore",S.base.prolab],["tCompra","compras",S.base.compras],["tDesp","despesas",S.base.desp]].forEach(([fl,nm,v])=>{ if(v>0&&!sc.emp.some(e=>tem(e,fl))) al.push(`nenhuma empresa está marcada com ${nm}: esse valor ficou fora do cenário.`); });
     if(ds.some(e=>e.reg==="SN")){ const soc=ds.filter(e=>e.socio), somaSoc=soc.reduce((a,e)=>a+e.rec,0), snSoc=soc.some(e=>e.reg==="SN");
       if(snSoc && soc.length>1 && somaSoc>LIM_SN){ inviavel=true; al.push(`as empresas com sócio em comum (de qualquer regime) somam ${brlA(somaSoc)} no ano, acima do limite de R$ 4,8 milhões (LC 123/2006, art. 3º, § 4º, III e IV): a empresa do Simples não pode ficar no Simples.`); }
       else if(snSoc && soc.length>1 && somaSoc>SUBLIM) al.push(`receita somada das empresas com sócio em comum (${brlA(somaSoc)} no ano) acima do sublimite de R$ 3,6 milhões: confira o ICMS/ISS fora do DAS.`);
@@ -2244,7 +2244,8 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       ${atvHTML(e,reg)}
       ${!A&&(reg!=="SN"||e.modo==="hibrido")?`<div class="pt-f"><div class="field wide"><label>Redução da CBS/IBS (regime diferenciado)</label><select class="sel" data-k="redRT">${[[0,"Nenhuma · alíquota padrão"],[30,"30% · profissões regulamentadas (art. 127)"],[40,"40% · bares, restaurantes, hotelaria, transporte coletivo"],[50,"50% · construção civil e administração/intermediação de imóveis (art. 261)"],[60,"60% · saúde, educação e demais do art. 128"],[70,"70% · locação de imóveis (art. 261)"],[100,"Alíquota zero"]].map(([v,t])=>`<option value="${v}"${redOf(e.seg?e:{...e,seg:S.base.seg})===v?" selected":""}>${t}</option>`).join("")}</select>${redOf(e.seg?e:{...e,seg:S.base.seg})===30?`<span class="hint">Art. 127, § 1º, II: sócios habilitados no conselho, sem sócio PJ, sem participação em outra PJ, sem atividade diversa e serviços prestados pelos sócios.</span>`:""}</div></div>`:""}
       <div class="pt-tem"><span>Esta empresa tem:</span>
-        <label><input type="checkbox" data-k="tFolha"${tem(e,"tFolha")?" checked":""}><i>Folha e pró-labore</i></label>
+        <label><input type="checkbox" data-k="tFolha"${tem(e,"tFolha")?" checked":""}><i>Folha</i></label>
+        <label><input type="checkbox" data-k="tProlab"${tem(e,"tProlab")?" checked":""}><i>Pró-labore</i></label>
         <label><input type="checkbox" data-k="tCompra"${tem(e,"tCompra")?" checked":""}><i>Compras</i></label>
         <label><input type="checkbox" data-k="tDesp"${tem(e,"tDesp")?" checked":""}><i>Despesas</i></label></div>
       <div class="pt-chk">
@@ -2323,7 +2324,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
         Object.entries(r.t).forEach(([k,v])=>o.t[k]=(o.t[k]||0)+v*f); o.total+=r.total*f; o.resultado+=r.resultado*f; o.R+=r.R*f;
         r.al.forEach(a=>{ const tx=P.anos.length>1&&/CBS|desoneração|2026|2028/.test(a)?`${Y.ano}: ${a}`:a; if(!o.al.includes(tx)) o.al.push(tx); }); o.inviavel=o.inviavel||r.inviavel;
         r.res.forEach((x,ei)=>{ const q=o.res[ei]||(o.res[ei]={e:x.e,reg:x.reg,total:0,rec:0,folha:0,compras:0,desp:0,last:null,mem:[]});
-          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=(x.e.folha+x.e.prolab)*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
+          q.total+=x.total*f; q.rec+=x.e.rec*f; q.folha+=x.e.folha*f; q.prolab=(q.prolab||0)+x.e.prolab*f; q.compras+=x.e.compras*f; q.desp+=x.e.desp*f; q.last=x; q.mem.push(Y.mem[si][ei]); }); });
       return o; });
     return {P,R,porAno,ano0}; }
   function render(){
@@ -2336,7 +2337,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     R.forEach((r,si)=>{ const card=document.querySelector(`.pt-sc[data-s="${si}"]`); if(!card) return;
       r.res.forEach((q,ei)=>{ const el=card.querySelector(`.pt-emp[data-e="${ei}"]`); if(!el) return;
         el.querySelector("[data-tot]").textContent = q.rec>0?`${brlA(q.total)} · ${pc(q.total/q.rec)}`:"—";
-        el.querySelector("[data-share]").innerHTML = `<span>Receita</span><b>${brlA(q.rec)}</b><span>Folha</span><b>${q.e.tFolha?brlA(q.folha):"não tem"}</b><span>Compras</span><b>${q.e.tCompra?brlA(q.compras):"não tem"}</b><span>Despesas</span><b>${q.e.tDesp?brlA(q.desp):"não tem"}</b>`; });
+        el.querySelector("[data-share]").innerHTML = `<span>Receita</span><b>${brlA(q.rec)}</b><span>Folha</span><b>${q.e.tFolha?brlA(q.folha):"não tem"}</b><span>Pró-labore</span><b>${q.e.tProlab?brlA(q.prolab||0):"não tem"}</b><span>Compras</span><b>${q.e.tCompra?brlA(q.compras):"não tem"}</b><span>Despesas</span><b>${q.e.tDesp?brlA(q.desp):"não tem"}</b>`; });
       const tt=card.querySelector("[data-sctot]"); if(tt) tt.innerHTML = r.R>0?`<span>Total do cenário · ${P.txt}</span><b>${brlA(r.total)}</b>`:"";
       const soma=r.sc.emp.reduce((a,e)=>a+(e.part||0),0), sm=card.querySelector("[data-sum]"); sm.textContent=`Participações somam ${fN(soma)}%`; sm.className="pt-sum"+(Math.abs(soma-100)>0.01?" bad":"");
       const w=card.querySelector("[data-warn]"), msg=r.al.filter(a=>/não pode|não é permitido|ficou fora do cenário/.test(a)); w.hidden=!msg.length; w.className="pt-warn"+(r.inviavel?" bad":""); w.textContent=msg.join(" "); });
