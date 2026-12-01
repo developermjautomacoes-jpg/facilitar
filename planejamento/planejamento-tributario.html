@@ -2025,7 +2025,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   // Desoneração da folha (Lei 12.546/2011, art. 9º-A, incluído pela Lei 14.973/2024): substituição parcial em 2025-2027
   const DESON={"2025":[0.80,0.25],"2026":[0.60,0.50],"2027":[0.40,0.75]};
   const CPRB_AL=[[4.5,"4,5% · art. 7º-A (TI/TIC, construção civil, obras de infraestrutura)"],[3,"3% · art. 7º-A (call center)"],[2,"2% · art. 7º-A (transporte ferroviário/metroferroviário)"],[1,"1% · transporte rodoviário coletivo (Lei 14.784/2023) e art. 8º-A (carnes/pescados)"],[2.5,"2,5% · art. 8º-A (regra geral da indústria/demais setores)"],[1.5,"1,5% · art. 8º-A (TIPI 6309.00, 64.01 a 64.06, 87.02)"]];
-  function desonInfo(e,reg,an){ const f=DESON[S.ano]; if(!e.deson||!f||(reg==="SN"&&an!=="IV")) return null; return {fa:f[0],fb:f[1],al:+e.cprb||4.5}; }
+  function desonInfo(e,reg,an){ const f=DESON[S.ano]; if(!e.deson||!f||(reg==="SN"&&an!=="IV")||e._d===0) return null; /* nenhuma atividade marcada como desonerada: CPP normal */ return {fa:f[0],fb:f[1],al:+e.cprb||4.5}; }
   function encargos(e,P,reg,an){ const o={}; o.FGTS=e.folha*P.FGTS/100;
     /* _iv: parte da receita no Anexo IV; _d: parte da receita desonerada (atividades da CPRB) */
     if(reg==="SN"){ if(an==="IV"){ const iv=e._iv==null?1:e._iv, d=e._d==null?iv:e._d, ds=desonInfo(e,"SN","IV"), base=e.rec*d*(1-Math.min(Math.max(e.exp||0,0),100)/100);
