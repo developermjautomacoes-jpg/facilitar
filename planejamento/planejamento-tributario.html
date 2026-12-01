@@ -1989,6 +1989,9 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
   // parte da empresa referente a uma atividade (o crédito de ICMS fica com as atividades sujeitas ao ICMS)
   const subAtv=(e,a,parts)=>{ const ic=s=>((SEG[s]||SEG.comercio).imp||"ICMS")==="ICMS", fi=parts.filter(x=>ic(x.seg)).reduce((t,x)=>t+x.f,0);
     return {...e,rec:e.rec*a.f,seg:a.seg,anexo:a.anexo,redRT:a.red,credIcms:ic(a.seg)&&fi>0?e.credIcms*a.f/fi:0}; };
+  // o segmento das Informações padrão só vale para as empresas sem receitas segregadas
+  const segBaseTxt=()=>{ const em=S.scen.flatMap(sc=>sc.emp), nSeg=em.filter(e=>segAtv(e)).length, nPad=em.filter(e=>!segAtv(e)&&!e.seg).length;
+    return nSeg===em.length?"Segmento: definido por atividade em cada empresa (receitas segregadas)":`Segmento padrão ${SEG[S.base.seg].nome}${nPad<em.length?" (empresas sem segmento próprio)":""}`; };
   const segTxt=e=>segAtv(e)?ativsDe(e).map(p=>`${p.nome} ${pc(p.f,1)}`).join(" · "):(SEG[e.seg]||{}).nome||"";
   function derivados(B){ const r=reforma(), bC=Math.max(B.compras-B.credIcms*icmsF(),0)*(B.pCred==null?100:B.pCred)/100, cbsCr=bC*cbsEf()/100, ibsCr=bC*ibsAl()/100;
     const cp = B.credPis || (r?0:B.compras*S.par.LR.PIS/100), cc = B.credCof || (r?0:B.compras*S.par.LR.COFINS/100);
@@ -2201,7 +2204,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
       if(k==="compras"&&iss) l="Compras / insumos";
       l=l.replace(" anual"," "+perTxt());
       if(k==="pInter"&&/^transp/.test(B.seg)) l="Prestações interestaduais (% da receita)";
-      if(t==="sel") return `<div class="field"><label>${l}</label><select class="sel" data-b="${k}">${segOpts(B[k],false)}</select></div>${(SEG[B[k]]||{}).dica?`<p class="hint" style="grid-column:1/-1;margin:0">${SEG[B[k]].dica}</p>`:""}`;
+      if(t==="sel") return `<div class="field"><label>${l}</label><select class="sel" data-b="${k}">${segOpts(B[k],false)}</select>${S.scen.some(sc=>sc.emp.some(e=>segAtv(e)||e.seg))?`<span class="hint">Vale só para as empresas sem segmento próprio e sem receitas segregadas.</span>`:""}</div>${(SEG[B[k]]||{}).dica?`<p class="hint" style="grid-column:1/-1;margin:0">${SEG[B[k]].dica}</p>`:""}`;
       const auto=ph[k]!=null&&!B[k], dis=reforma()&&(k==="credPis"||k==="credCof");
       return `<div class="field"><label>${l}</label><div class="ctl${dis?" locked":""}"><span>${t}</span><input data-b="${k}" inputmode="decimal" ${dis?'disabled ':''}placeholder="${dis?"extinto em 2027":auto?fN(ph[k]):"0,00"}" value="${B[k]?fN(B[k]):""}"></div></div>`; }).join(""); }
   const anxOpts=sel=>["auto","I","II","III","IV","V","r"].map(a=>`<option value="${a}"${a===sel?" selected":""}>${a==="auto"?"Anexo automático":a==="r"?"Anexo III ou V (fator r)":"Anexo "+a}</option>`).join("");
@@ -2478,7 +2481,7 @@ button.armed{width:auto!important;padding:0 10px!important;font-size:.8rem!impor
     const B=BV(), D=derivados(B);
     doc.autoTable({startY:y,margin:{left:M,right:M},theme:"plain",styles:{font:"helvetica",fontSize:8,cellPadding:1.2},head:[[`Informações padrão (${perTxt()})`,"","",""]],headStyles:{textColor:NAVY,fontStyle:"bold"},
       body:[[tx(`Receita ${brlA(B.rec)}`),tx(`Compras ${brlA(B.compras)}`),tx(`Outras despesas ${brlA(B.desp)}`),tx(`Folha ${brlA(B.folha)} · pró-labore ${brlA(B.prolab)}`)],
-            [tx(`Segmento ${SEG[B.seg].nome}`),tx(`Crédito ICMS ${brlA(B.credIcms)}`),tx(`Custo compra: Real ${brlA(D.custoLR)} · Presumido ${brlA(D.custoLP)} · Simples ${brlA(D.custoSN)}`),tx(`Interestaduais ${fN(B.pInter)}% · a não contribuinte ${fN(B.pNC)}%`)]]});
+            [tx(segBaseTxt()),tx(`Crédito ICMS ${brlA(B.credIcms)}`),tx(`Custo compra: Real ${brlA(D.custoLR)} · Presumido ${brlA(D.custoLP)} · Simples ${brlA(D.custoSN)}`),tx(`Interestaduais ${fN(B.pInter)}% · a não contribuinte ${fN(B.pNC)}%`)]]});
     y=doc.lastAutoTable.finalY+3;
     doc.autoTable({html:$("ptTab").querySelector("table"),startY:y,margin:{left:M,right:M},styles:{font:"helvetica",fontSize:8.5,cellPadding:1.7,halign:"right"},headStyles:{fillColor:NAVY,textColor:255},columnStyles:{0:{halign:"left",fontStyle:"bold"}},
       didParseCell:c=>{ c.cell.text=c.cell.text.map(tx); const tr=c.cell.raw&&c.cell.raw.parentElement, cl=(tr&&tr.className)||""; if(/\bt\b/.test(cl)){ c.cell.styles.fontStyle="bold"; c.cell.styles.fillColor=[238,243,249]; } if(c.cell.raw&&c.cell.raw.classList&&c.cell.raw.classList.contains("win")) c.cell.styles.textColor=[31,122,77]; }});
